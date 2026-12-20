@@ -2,7 +2,7 @@
 // @id              claude-reimagined
 // @name            Claude Reimagined
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         0.63
+// @version         0.69
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -468,18 +468,20 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     layers.get(layer).filter.remove();
     layers.delete(layer);
   }
-  function blur(layer, panels) {
+  // A menu under another one ends where that one starts, so that both are the same glass.
+  function blur(layer, panels, cut) {
     const sigma = panels[0].matches(arrow) ? 6 : 12;
     let state = layers.get(layer);
     if (!state) {
       const id = 'wh-under-' + ++count;
       const filter = make('filter', { id, x: '0%', y: '0%', width: '100%', height: '100%',
         primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, defs);
+      if (cut) filter.setAttribute('filterUnits', 'userSpaceOnUse');
       const zone = make('feImage', { preserveAspectRatio: 'none', result: 'zone' }, filter);
-      const soft = make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sigma, result: 'soft' }, filter);
-      make('feComposite', { in: 'soft', in2: 'zone', operator: 'in', result: 'inside' }, filter);
+      const soft = !cut && make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sigma, result: 'soft' }, filter);
+      if (soft) make('feComposite', { in: 'soft', in2: 'zone', operator: 'in', result: 'inside' }, filter);
       make('feComposite', { in: 'SourceGraphic', in2: 'zone', operator: 'out', result: 'outside' }, filter);
-      make('feComposite', { in: 'inside', in2: 'outside', operator: 'arithmetic', k2: 1, k3: 1 }, filter);
+      if (soft) make('feComposite', { in: 'inside', in2: 'outside', operator: 'arithmetic', k2: 1, k3: 1 }, filter);
       layers.set(layer, state = { filter, zone, soft, shape: '' });
       layer.style.setProperty('--wh-under', 'url("#' + id + '")');
       layer.setAttribute('data-wh-under', '');
@@ -490,8 +492,12 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       return [(b.left - at.left) / zoom, (b.top - at.top) / zoom, b.width / zoom, b.height / zoom,
         Math.min(parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0, b.width / zoom / 2, b.height / zoom / 2)];
     });
-    if (state.shape === String(boxes)) return;
-    state.shape = String(boxes);
+    const shape = boxes + (cut ? '/' + at.width + ',' + at.height : '');
+    if (state.shape === shape) return;
+    state.shape = shape;
+    // Room for its shadow.
+    if (cut) ['x', 'y', 'width', 'height'].forEach((k, i) =>
+      state.filter.setAttribute(k, [-60, -60, at.width / zoom + 120, at.height / zoom + 120][i]));
     const x = Math.floor(Math.min(...boxes.map(b => b[0]))), y = Math.floor(Math.min(...boxes.map(b => b[1])));
     const w = Math.ceil(Math.max(...boxes.map(b => b[0] + b[2]))) - x;
     const h = Math.ceil(Math.max(...boxes.map(b => b[1] + b[3]))) - y;
@@ -499,7 +505,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       '<rect x="' + (b[0] - x) + '" y="' + (b[1] - y) + '" width="' + b[2] + '" height="' + b[3] + '" rx="' + b[4] + '"/>').join('') + '</svg>';
     state.zone.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(image));
     const pad = sigma * 3;
-    for (const [node, box] of [[state.zone, [x, y, w, h]], [state.soft, [x - pad, y - pad, w + 2 * pad, h + 2 * pad]]])
+    for (const [node, box] of [[state.zone, [x, y, w, h]], [state.soft || state.zone, cut ? [x, y, w, h] : [x - pad, y - pad, w + 2 * pad, h + 2 * pad]]])
       ['x', 'y', 'width', 'height'].forEach((k, i) => node.setAttribute(k, box[i]));
   }
   function update() {
@@ -521,6 +527,17 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       }
       if (covered) open.add(menu);
     }
+    // A menu opened from another one comes after it in the page.
+    const stack = [...open], cuts = new Map();
+    for (const low of stack) {
+      const a = low.getBoundingClientRect();
+      const above = stack.filter(menu => {
+        if (menu === low || !(low.compareDocumentPosition(menu) === Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+        const b = menu.getBoundingClientRect();
+        return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+      });
+      if (above.length) cuts.set(low, above);
+    }
     // The button floats over the conversation, inside the layout. Where it is part
     // of what scrolls, it keeps the app's own look.
     for (const button of arrows) {
@@ -536,8 +553,9 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       over.set(layer, [button]);
       open.add(button);
     }
-    for (const layer of [...layers.keys()]) if (!over.has(layer)) release(layer);
+    for (const layer of [...layers.keys()]) if (!over.has(layer) && !cuts.has(layer)) release(layer);
     for (const [layer, panels] of over) blur(layer, panels);
+    for (const [layer, panels] of cuts) blur(layer, panels, true);
     for (const menu of marked) if (!open.has(menu)) menu.removeAttribute('data-wh-glass');
     for (const menu of open) menu.setAttribute('data-wh-glass', '');
     marked = open;
@@ -1956,7 +1974,8 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   // Menus, and the popups that open beside them, such as usage and context.
   const popup = ':is(.bg-surface-popover.shadow-panel:has(.cds-menu-scroller), :is([data-cds="Popover"], [data-surface="popover"]).shadow-panel:not(.dframe-root *))';
   const menu = `${calm} ${popup}:not(.cds-dialog-card, :has([data-approval-prompt]), [data-approval-prompt] *)`;
-  const menus = (opacity, size) => `@media not (forced-colors: active) {
+  // On dark glass, a wide soft shadow has too few shades to fade through, and shows as rings.
+  const menus = (opacity, size, see) => `@media not (forced-colors: active) {
 ${menu} {
   --cds-surface-popover: light-dark(#fdfcf9, #2a2927);
   --cds-text-primary: light-dark(#30302e, #e8e6dc);
@@ -1965,7 +1984,7 @@ ${menu} {
   --cds-border-line-muted: light-dark(#1f1e1d14, #faf9f50d);
   background-color: var(--cds-surface-popover);
   border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--wh-edge, light-dark(#1414131a, #faf9f51f)), 0 2px 6px light-dark(#1414130a, #0003), 0 12px 32px light-dark(#14141324, #0006) !important;
+  box-shadow: 0 0 0 1px var(--wh-edge, light-dark(#1414131a, #faf9f51f)), ${see ? '0 1px 3px light-dark(#1414130f, #0004), 0 12px 32px light-dark(#14141324, transparent)' : '0 2px 6px light-dark(#1414130a, #0003), 0 12px 32px light-dark(#14141324, #0006)'} !important;
 }
 /* Some have an arrow, with a shadow and an outline that glass would show. */
 ${menu}[data-cds="Popover"] { background-image: none !important; }
@@ -1991,7 +2010,7 @@ ${menu} [data-cds-part="menu-group-label"] { letter-spacing: 0.01em; }
     const fill = clear ? `color-mix(in srgb, ${solid} ${s.box}%, transparent)` : `color-mix(in srgb, ${solid} 55%, var(--cds-surface-1))`;
     return `@media not (forced-colors: active) {
 ${box} {
-  box-shadow: 0 0 0 1px ${edge}, 0 1px 2px light-dark(#1f1e1d0f, #0003), 0 8px 28px light-dark(#1f1e1d17, #0004) !important;
+  box-shadow: 0 0 0 1px ${edge}, 0 1px 2px light-dark(#1f1e1d0f, #0003), 0 8px 28px light-dark(#1f1e1d17, ${s.see ? 'transparent' : '#0004'}) !important;
   background-color: ${fill} !important;
   transition: background-color 0.15s ease-out !important;
   ${clear ? '--cds-scroll-fade-strip-color: transparent;' : ''}
@@ -2039,6 +2058,9 @@ ${calm} :is(.shadow-field-ring:has(> :is(input, textarea):focus), :is(input, tex
   --cds-focus-shadow: 0 0 #0000;
   outline-color: transparent !important;
   box-shadow: none !important;
+}
+/* Only those with a box of their own. The search line in a menu has none. */
+${calm} :is(.shadow-field-ring:has(> :is(input, textarea):focus), :is(input, textarea).cds-input.bg-fill-field:focus):not(${asks}, [class*="bg-transparent"], [aria-invalid="true"], :has([aria-invalid="true"]), .shadow-field-invalid) {
   background-color: light-dark(#fffefb, #45433f) !important;
 }
 ${calm} .shadow-field-ring:not(${asks}, :has([aria-invalid="true"]), .shadow-field-invalid) > :is(input, textarea):focus { outline-color: transparent !important; }
@@ -2181,9 +2203,9 @@ ${bubbles(s)}
 ${s.bare ? bare : ''}
 ${s.fine ? fine(s.text) : ''}
 ${s.bars ? barred : ''}
-${s.menus ? menus(s.menuOpacity, s.popup ? 14.5 : 13.5) : ''}
+${s.menus ? menus(s.menuOpacity, s.popup ? 14.5 : 13.5, s.see) : ''}
 ${s.dialog ? dialogs(s.dialog, s.dialogOpacity) : ''}
-${s.see ? glass : 'html[data-dframe] .dframe-root > main.dframe-content { --df-web-sidebar-bg: var(--cds-surface-sidebar, color-mix(in srgb, var(--cds-surface-0) 50%, var(--cds-surface-1))); } html[data-dframe] body { background: light-dark(#f0eee6, #1a1918) !important; }'}
+${s.see ? glass : 'html[data-dframe] body { background: light-dark(#f0eee6, #1a1918) !important; }'}
 ${s.title ? `/* The app's name, above the sidebar's own controls. The first layer is the
    logo. The second is the text, which shows as many letters of "Code" as have
    been typed, so a transition can type them or take them back at any point. */
@@ -2283,7 +2305,7 @@ html[data-wh-acting] .dframe-root .dframe-sidebar > .dframe-sidebar-body:is(*, #
 ${s.panel ? `
 /* The panel is drawn behind the content, which is clipped to the same shape. */
 ${floating} > main.dframe-content {
-  --wh-left: calc(var(--df-sidebar-width, 0px) + var(--df-sidebar-left, 0px));
+  --wh-left: var(--wh-wide, calc(var(--df-sidebar-width, 0px) + var(--df-sidebar-left, 0px)));
   --wh-top: var(--df-chrome-bar-height, 0px);
   --wh-round: 14px;
   --wh-inner: var(--wh-round);
@@ -2292,6 +2314,12 @@ ${floating} > main.dframe-content {
     radial-gradient(circle at 100% 100%, transparent 13.5px, var(--wh-strip) 14px) var(--wh-left) var(--wh-top) / var(--wh-round) var(--wh-round) no-repeat` : 'var(--wh-strip)'} !important;
 }
 ${floating}[data-collapsed] > main.dframe-content { --wh-left: 0px; --wh-round: 0px; }
+/* While you drag the sidebar's edge, a script sets its width here. Only these few
+   elements take it, so that the rest of the page has nothing to work out again. */
+@property --wh-wide { syntax: "*"; inherits: false; }
+@property --wh-left { syntax: "*"; inherits: false; }
+${floating} > main.dframe-content::before,
+${floating} > main.dframe-content > .dframe-content-inner { --wh-left: inherit; }
 /* The button that hides the sidebar. The app's icon falls between pixels, so some of
    its lines come out gray and thick. Borders always land on whole ones. */
 html[data-dframe] [data-chrome-sidebar-toggle]:has(button :is([data-cds="Icon"], svg)) { position: relative; }
@@ -2346,6 +2374,9 @@ ${s.empty ? `/* The app's title bar holds the sidebar's buttons, then the page's
 ${strip} { --wh-row: 44px; }
 /* The empty row only has to fit the buttons. The page's own row keeps its height. */
 ${strip}:not([data-popout] *) { --df-chrome-bar-height: ${low}px; }
+/* The app gives the bar a height of its own, which would center the buttons lower
+   on pages that put nothing in it. */
+${strip}:not([data-popout] *) .dframe-chrome-bar { height: var(--df-chrome-bar-height) !important; }
 /* A little air above the buttons, and above the title. */
 ${strip}:not([data-popout] *) .dframe-chrome-lead { translate: 0 2px; }
 ${strip}:not([data-popout] *, [data-collapsed]) .dframe-sidebar > .dframe-sidebar-body { padding-top: 8px; }
@@ -2415,7 +2446,7 @@ ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-lead { grid-area: 1 / 1 / 2
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-title-slot {
   grid-column: 1;
   height: 100%;
-  margin-inline-start: max(0px, var(--wh-lead) - var(--df-chrome-bar-pad-start, 12px));
+  margin-inline-start: max(0px, var(--wh-wide, var(--wh-lead)) - var(--df-chrome-bar-pad-start, 12px));
 }
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-page-part > * { grid-row: 2; }
 ${strip}${paged}:not([data-panes-to-top]) > main.dframe-content { --wh-inner: 0px; padding-top: calc(var(--df-chrome-bar-height) + var(--wh-row)) !important; }
@@ -2434,7 +2465,17 @@ ${strip} main [style*="--strip-end-reserve"] { --strip-end-reserve: 0px !importa
   background: color-mix(in srgb, var(--df-bg-page, var(--cds-surface-1)) ${s.chat}%, transparent);
   pointer-events: none;
 }
-${s.see && s.chat < 100 ? `${floating} > main.dframe-content:has([data-wh-fill]):not(:has(.dframe-pane-col ~ .dframe-pane-col))::before {
+/* The sidebar and the title bar are one surface, which the sidebar lets through. */
+@media not (forced-colors: active) {
+${floating}:not([data-collapsed]):has(> main.dframe-content) .dframe-sidebar.dframe-sidebar { background: none !important; }
+}
+${s.see ? `/* That surface is the panel's own shadow: with no blur, it fills all that is around
+   the panel and follows its round corner. */
+@media not (forced-colors: active) {
+${floating} > main.dframe-content { background: none !important; }
+${floating} > main.dframe-content::before { box-shadow: 0 0 0 9999px var(--wh-strip); }
+}
+` : ''}${s.see && s.chat < 100 ? `${floating} > main.dframe-content:has([data-wh-fill]):not(:has(.dframe-pane-col ~ .dframe-pane-col))::before {
   --wh-more: color-mix(in srgb, var(--cds-page-bg, var(--cds-surface-1)) ${Math.round(s.chat * 0.6)}%, transparent);
   background-image: linear-gradient(var(--wh-more), var(--wh-more));
 }
@@ -2456,8 +2497,14 @@ html[data-dframe], html[data-dframe] body, html[data-dframe] .dframe-root:not([d
 html[data-dframe] [data-sim-native-ground]:not(.code-window [data-sim-native-ground]) {
   background-color: transparent !important;
 }
+/* The sidebar's color, set once for it and for the strip beside it, since
+   Claude can give each of them its own idea of the same color. */
+html[data-dframe] .dframe-root { --wh-tint: ${s.warm ? 'light-dark(#f0eee6, #1a1918)' : 'var(--cds-surface-sidebar, color-mix(in srgb, var(--cds-surface-0) 50%, var(--cds-surface-1)))'}; }
+${s.warm ? '' : 'html[data-dframe][data-mode="dark"] .dframe-root { --wh-tint: var(--cds-surface-sidebar, color-mix(in srgb, var(--df-bg-page) 80%, black)); }'}
 html[data-dframe] .dframe-root:not([data-collapsed], [data-engine-glass]) .dframe-sidebar {
-  background: color-mix(in srgb, var(--df-web-sidebar-bg, var(--cds-surface-0)) ${s.sidebar}%, transparent) !important;
+  /* A gradient, like the strip's. Those get a fine grain that a plain color lacks. */
+  --wh-side: color-mix(in srgb, var(--wh-tint) ${s.sidebar}%, transparent);
+  background: linear-gradient(var(--wh-side), var(--wh-side)) !important;
 }
 /* The sidebar's body repeats its color, which would tint the glass twice. */
 html[data-dframe] .dframe-root:not([data-collapsed], [data-engine-glass]) .dframe-sidebar > .dframe-sidebar-body,
@@ -2468,7 +2515,7 @@ html[data-dframe] .dframe-root:not([data-engine-glass]) .dframe-sidebar .dframe-
    its title bar strip, and paint the chat color only beside the sidebar, which
    the inner element's padding makes room for. */
 html[data-dframe] .dframe-root:not([data-engine-glass]) > main.dframe-content {
-  --wh-strip: color-mix(in srgb, var(--df-web-sidebar-bg, var(--cds-surface-0)) ${s.sidebar}%, transparent);
+  --wh-strip: color-mix(in srgb, var(--wh-tint) ${s.sidebar}%, transparent);
   background: linear-gradient(var(--wh-strip), var(--wh-strip)) right top /
     calc(100% - var(--df-sidebar-width, 0px)) var(--df-chrome-bar-height, 0px) no-repeat !important;
 }
@@ -2567,13 +2614,44 @@ ${style(s)}
   } };
 })`;
 
+  // While the sidebar's edge is dragged, Claude sets the width on the sidebar itself
+  // and keeps it to itself until the end. Pass it on to the panel, in the same frame.
+  const edge = `(on => {
+  globalThis.whEdge?.stop();
+  if (!on) return;
+  let side, followers = [];
+  const clear = () => { for (const node of followers) node.style.removeProperty('--wh-wide'); };
+  const follow = () => {
+    const wide = side.isConnected && side.style.width;
+    if (!wide || !wide.endsWith('px')) return clear();
+    for (const node of followers) node.style.setProperty('--wh-wide', 'calc(' + wide + ' + var(--df-sidebar-left, 0px))');
+  };
+  const moves = new MutationObserver(follow);
+  const pressed = () => {
+    moves.disconnect();
+    clear();
+    const root = document.querySelector('.dframe-root:not([data-collapsed])');
+    side = root?.querySelector('.dframe-sidebar');
+    if (!side) return;
+    followers = [...root.querySelectorAll(':scope > main.dframe-content, .dframe-chrome-title-slot')];
+    moves.observe(side, { attributeFilter: ['style'] });
+  };
+  document.addEventListener('pointerdown', pressed, true);
+  globalThis.whEdge = { stop() {
+    document.removeEventListener('pointerdown', pressed, true);
+    moves.disconnect();
+    clear();
+    delete globalThis.whEdge;
+  } };
+})`;
+
   // The script runs in a world of its own, out of reach of the page's code.
-  function script(c, glass, bar, title, empty) {
+  function script(c, glass, bar, title, empty, panel) {
     const state = pages.get(c);
-    const mode = [glass, bar, title, empty].join('/');
+    const mode = [glass, bar, title, empty, panel].join('/');
     if (!state || state.mode === mode) return;
     state.mode = mode;
-    c.executeJavaScriptInIsolatedWorld(1907, [{ code: `${under}(${glass});${bars}(${bar});${scene}(${title});${flip}(${empty})` }]).catch(() => {});
+    c.executeJavaScriptInIsolatedWorld(1907, [{ code: `${under}(${glass});${bars}(${bar});${scene}(${title});${flip}(${empty});${edge}(${panel})` }]).catch(() => {});
   }
 
   // A click on the strip that moves the window, for the hidden spot in the title.
@@ -2691,7 +2769,7 @@ ${style(s)}
       return;
     }
     swap(c, css(settings));
-    script(c, settings.see ? settings.menus ? 2 : 1 : 0, settings.bars, settings.title && settings.logo && settings.mascot ? settings.speed : 0, settings.empty ? 1 : 0);
+    script(c, settings.see ? settings.menus ? 2 : 1 : 0, settings.bars, settings.title && settings.logo && settings.mascot ? settings.speed : 0, settings.empty ? 1 : 0, settings.panel ? 1 : 0);
     // Claude can load its page before attaching it to a window. Look again for
     // a short while, and stop as soon as it has one.
     const state = pages.get(c), w = ownerOf(c);
