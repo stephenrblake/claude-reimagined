@@ -2,7 +2,7 @@
 // @id              translucent-claude
 // @name            Translucent Claude
 // @description     Desktop glass behind the Claude app's sidebar, and type and color that look like Claude
-// @version         0.55
+// @version         0.56
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -2336,7 +2336,7 @@ ${strip} [data-wh-switch] { display: block; position: absolute; inset: 0; width:
 [data-wh-switch] i, [data-wh-switch] b { position: absolute; transition: transform 0.1s ease-out; will-change: transform; }
 /* The knob is see-through, so the track has a hole that goes along under it. */
 [data-wh-switch] > i:first-child { left: 2px; top: 7px; width: 36px; height: 10px; border-radius: 5px; overflow: hidden; }
-[data-wh-switch] b { left: -41px; top: 0; width: 100px; height: 10px; background: radial-gradient(circle at 50% 50%, transparent 11px, light-dark(#1f1e1d4d, #00000080) 11.5px); }
+[data-wh-switch] b { left: -41px; top: 0; width: 100px; height: 10px; background: radial-gradient(circle at 50% 50%, transparent 11px, light-dark(#1f1e1d4d, #faf9f533) 11.5px); }
 [data-wh-switch] > i:last-child { left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; background: light-dark(#faf9f59e, #faf9f547); box-shadow: inset 0 0 0 0.5px light-dark(#1f1e1d47, #00000059); }
 [data-chrome-switcher]:hover > [data-wh-switch] > i:last-child { background: light-dark(#faf9f5d1, #faf9f561); }
 [data-wh-switch] svg { position: absolute; left: 3.8px; top: 3.8px; width: 14.4px; height: 14.4px; overflow: visible; }
