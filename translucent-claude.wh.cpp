@@ -2,7 +2,7 @@
 // @id              translucent-claude
 // @name            Translucent Claude
 // @description     Desktop glass behind the Claude app's sidebar, and type and color that look like Claude
-// @version         0.56
+// @version         0.58
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -47,15 +47,15 @@ Unofficial. An app update can stop it from working.
   - acrylic: Acrylic (blurs the windows behind)
   - mica: Mica (tinted by the wallpaper)
   - tabbed: Mica Alt (stronger wallpaper tint)
-- SidebarOpacity: 62
+- SidebarOpacity: 30
   $name: Sidebar opacity (%)
   $description: 0 is clear glass and 100 is solid.
   #! $min: 0
   #! $max: 100
   #! $format: slider
-- ChatOpacity: 100
+- ChatOpacity: 50
   $name: Chat opacity (%)
-  $description: 100 keeps the chat solid. Lower values (from 40) let the desktop through it too.
+  $description: 100 is solid. The lowest is 40, to keep text readable.
   #! $min: 40
   #! $max: 100
   #! $format: slider
@@ -2358,7 +2358,8 @@ ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-title-slot {
 }
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-page-part > * { grid-row: 2; }
 ${strip}${paged}:not([data-panes-to-top]) > main.dframe-content { --wh-inner: 0px; padding-top: calc(2 * var(--df-chrome-bar-height)) !important; }
-${strip}[data-panes-to-top] > main.dframe-content { --wh-inner: 0px; padding-top: var(--df-chrome-bar-height) !important; }
+/* Here the content starts at the panel's corner. With solid colors it would cover the curve. */
+${strip}[data-panes-to-top] > main.dframe-content { --wh-inner: ${s.see ? '0px' : 'var(--wh-round)'}; padding-top: var(--df-chrome-bar-height) !important; }
 /* No window buttons in that row, so nothing to leave room for. */
 ${strip} main [style*="--strip-end-reserve"] { --strip-end-reserve: 0px !important; }
 ` : `${floating} > main.dframe-content { --wh-top: 0px; --wh-round: 0px; }
