@@ -1,6 +1,8 @@
 # Claude Reimagined
 
-![The Claude app in dark mode with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp)
+| Before | After |
+|:---:|:---:|
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
