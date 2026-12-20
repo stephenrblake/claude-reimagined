@@ -14,7 +14,7 @@
 /*
 # Translucent Claude
 
-![Translucent Claude with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/translucent-claude/main/screenshots/translucent-claude.webp)
+![Translucent Claude in dark mode with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/translucent-claude/main/screenshots/translucent-claude-dark.webp)
 
 Shows your desktop through the Claude app's sidebar, and sets the hero heading
 in the Anthropic Serif variable font that ships with the app. Works well with
