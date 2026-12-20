@@ -2,7 +2,7 @@
 // @id              claude-reimagined
 // @name            Claude Reimagined
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         0.59
+// @version         0.63
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -2343,13 +2343,21 @@ html[data-dframe] :is([data-app-menu-trigger], [data-testid="topbar-windows-menu
 ${s.empty ? `/* The app's title bar holds the sidebar's buttons, then the page's own title and
    buttons. Give the page's part a second row, below the empty one. With a side
    panel open, the app moves its tabs up into that same row. */
+${strip} { --wh-row: 44px; }
+/* The empty row only has to fit the buttons. The page's own row keeps its height. */
+${strip}:not([data-popout] *) { --df-chrome-bar-height: ${low}px; }
+/* A little air above the buttons, and above the title. */
+${strip}:not([data-popout] *) .dframe-chrome-lead { translate: 0 2px; }
+${strip}:not([data-popout] *, [data-collapsed]) .dframe-sidebar > .dframe-sidebar-body { padding-top: 8px; }
+${strip} > main.dframe-content > .dframe-content-inner,
+${strip} .dframe-chrome-bar > :not(.dframe-chrome-lead) { --df-chrome-bar-height: var(--wh-row); }
 ${strip}${paged} .dframe-chrome-bar {
   display: grid;
-  grid-template: var(--df-chrome-bar-height) var(--df-chrome-bar-height) / minmax(0, 1fr);
+  grid-template: var(--df-chrome-bar-height) var(--wh-row) / minmax(0, 1fr);
   row-gap: 0;
   grid-auto-columns: max-content;
   align-items: center;
-  height: calc(2 * var(--df-chrome-bar-height)) !important;
+  height: calc(var(--df-chrome-bar-height) + var(--wh-row)) !important;
   padding-right: 12px !important;
 }
 ${strip} { --wh-lead: calc(var(--df-sidebar-width, 0px) + var(--df-sidebar-left, 0px)); }
@@ -2410,7 +2418,7 @@ ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-title-slot {
   margin-inline-start: max(0px, var(--wh-lead) - var(--df-chrome-bar-pad-start, 12px));
 }
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-page-part > * { grid-row: 2; }
-${strip}${paged}:not([data-panes-to-top]) > main.dframe-content { --wh-inner: 0px; padding-top: calc(2 * var(--df-chrome-bar-height)) !important; }
+${strip}${paged}:not([data-panes-to-top]) > main.dframe-content { --wh-inner: 0px; padding-top: calc(var(--df-chrome-bar-height) + var(--wh-row)) !important; }
 /* Here the content starts at the panel's corner. With solid colors it would cover the curve. */
 ${strip}[data-panes-to-top] > main.dframe-content { --wh-inner: ${s.see ? '0px' : 'var(--wh-round)'}; padding-top: var(--df-chrome-bar-height) !important; }
 /* No window buttons in that row, so nothing to leave room for. */
@@ -2613,6 +2621,43 @@ ${style(s)}
     return () => { w.off('move', shift); for (const id of mine) w.unhookWindowMessage(id); };
   }
 
+  // Windows draws the window's own buttons, as tall as Claude's title bar. Keep them in
+  // line with the shorter one, also when Claude sets them again for a theme or zoom.
+  const low = 36, tall = 44;
+  const topped = `new Promise(done => {
+    const find = () => {
+      const root = document.querySelector('.dframe-root[data-wco]');
+      if (root) end(!root.closest('[data-popout]'));
+    };
+    const end = found => { eye.disconnect(); clearTimeout(limit); done(found); };
+    const eye = new MutationObserver(find), limit = setTimeout(end, 30000, false);
+    eye.observe(document, { subtree: true, childList: true, attributeFilter: ['data-wco'] });
+    find();
+  })`;
+  function level(w, c) {
+    const state = windows.get(w);
+    if (!state || !w.setTitleBarOverlay || !settings.empty === !state.level) return;
+    if (!settings.empty) return unlevel(w, state);
+    if (state.asked) return;
+    state.asked = true;
+    c.executeJavaScriptInIsolatedWorld(1907, [{ code: topped }]).then(found => {
+      state.asked = false;
+      if (!found || closed || w.isDestroyed() || state.level || !settings.empty) return;
+      const native = w.setTitleBarOverlay;
+      const fit = look => native.call(w, look?.height ? { ...look, height: Math.round(look.height * low / tall) } : look);
+      state.overlay = { native, height: Math.round(tall * c.getZoomFactor()) };
+      state.level = look => { if (look?.height) state.overlay.height = look.height; return fit(look); };
+      try { fit({ height: state.overlay.height }); } catch { state.level = undefined; return; }
+      Object.defineProperty(w, 'setTitleBarOverlay', { configurable: true, writable: true, value: state.level });
+    }).catch(() => { state.asked = false; });
+  }
+  function unlevel(w, state) {
+    if (!state.level) return;
+    if (w.setTitleBarOverlay === state.level) delete w.setTitleBarOverlay;
+    state.overlay.native.call(w, { height: state.overlay.height });
+    state.level = undefined;
+  }
+
   function glaze(w) {
     if (closed || !settings || w.isDestroyed()) return;
     let state = windows.get(w);
@@ -2657,6 +2702,7 @@ ${style(s)}
     }
     state.tries = 0;
     glaze(w);
+    level(w, c);
     if (w.webContents !== c) {
       track(w.webContents);
       swap(w.webContents, ground);
@@ -2700,6 +2746,7 @@ ${style(s)}
       if (w.isDestroyed()) continue;
       try {
         state.deaf?.();
+        unlevel(w, state);
         if (w.setBackgroundColor === state.hold) delete w.setBackgroundColor;
         if (state.material !== 'system') w.setBackgroundMaterial('mica');
         state.native.call(w, state.color);
