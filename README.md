@@ -32,7 +32,7 @@ For something quieter, set **Switching between Chat and Code** to the quick slid
 
 You can also pick him up and drop him somewhere. He'll find his own way home.
 
-Choose the title's size, color, logo, cursor and animation speed, or set the size to 0 to hide it. The animations stay off if Windows animation effects are off.
+Choose the title's color, logo, cursor and animation speed. The animations stay off if Windows animation effects are off.
 
 ### Type and color
 
