@@ -2,7 +2,7 @@
 // @id              claude-rethought
 // @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         0.168
+// @version         0.169
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -16,7 +16,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -62,7 +62,7 @@ The mod uses the fonts that come with the Claude app. For serif replies, choose 
 - **Empty title bar** clears the top of the window, leaving the sidebar's buttons, a compact Chat and Code switch, and the window controls.
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
-- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. Click it for Claude's usage card. It needs the empty title bar.
+- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Click it for Claude's usage card. It needs the empty title bar.
 - **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
 - **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
 - **No outlines** replaces thin borders with soft shadows and faint fills.
@@ -94,7 +94,17 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
 
-The mod changes how the app looks while it runs. It doesn't change the app's files, and it leaves permission prompts alone. A Claude update can break some of the styling until the mod catches up.
+The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
+
+## How it works
+
+The mod runs inside Claude's main process. Once Claude has started, it:
+
+- sets the window's glass and lets it show through,
+- adds a style sheet to each page, and
+- runs small scripts for the title, Clawd and the usage indicator, kept apart from Claude's own scripts.
+
+Your settings reach these over a local pipe that only Claude, running as you, can open. Nothing is downloaded and nothing is sent anywhere: the usage indicator only reads what Claude already shows on screen. Turning the mod off or removing it undoes everything in the open windows.
 */
 // ==/WindhawkModReadme==
 
@@ -276,6 +286,7 @@ The mod changes how the app looks while it runs. It doesn't change the app's fil
 // ==/WindhawkModSettings==
 
 #include <windhawk_utils.h>
+#include <sddl.h>
 #include <algorithm>
 #include <atomic>
 #include <random>
@@ -4090,7 +4101,7 @@ ${style(s)}
   })()`;
   async function report() {
     const clean = u => { try { const x = new URL(u); return x.protocol + '//' + x.host + x.pathname.replace(/[0-9a-f]{8,}[0-9a-f-]*|\d{4,}/gi, ':id'); } catch { return '?'; } };
-    const out = ['Claude, Rethought layout report (layout only, no text)', 'version 0.168'];
+    const out = ['Claude, Rethought layout report (layout only, no text)', 'version 0.169'];
     for (const w of BrowserWindow.getAllWindows()) {
       if (w.isDestroyed()) continue;
       out.push('window ' + w.id + ' bg=' + w.getBackgroundColor() + ' page=' + clean(w.webContents.getURL()));
@@ -4134,7 +4145,8 @@ ${style(s)}
     }
     try {
       if (settings.material !== state.material) {
-        // Claude's window starts out with Mica.
+        // Left alone while Claude's own is chosen. Going back to it from another
+        // material means Mica again, which is what Claude's window starts out with.
         w.setBackgroundMaterial(settings.material === 'system' ? 'mica' : settings.material);
         state.material = settings.material;
       }
@@ -4439,11 +4451,19 @@ bool OpenChannel() {
                       std::to_string(random()) + "-" + std::to_string(random());
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_changed = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+    // Only the account that runs Claude may open the pipe, on top of its random name and
+    // the check that the one who joins is Claude itself.
+    PSECURITY_DESCRIPTOR owner = nullptr;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:P(A;;GA;;;OW)", SDDL_REVISION_1,
+                                                              &owner, nullptr))
+        return false;
+    SECURITY_ATTRIBUTES access{sizeof(access), owner, FALSE};
     g_pipe = CreateNamedPipeA((R"(\\.\pipe\)" + name).c_str(),
                               PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED |
                                   FILE_FLAG_FIRST_PIPE_INSTANCE,
                               PIPE_TYPE_BYTE | PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 0,
-                              nullptr);
+                              &access);
+    LocalFree(owner);
     if (!g_stop || !g_changed || g_pipe == INVALID_HANDLE_VALUE)
         return false;
     g_bootstrap = std::string(R"BOOT((()=>{try{

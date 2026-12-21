@@ -2,7 +2,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode with a desktop wallpaper visible through the sidebar, chat and file pane](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-reimagined-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -17,7 +17,7 @@ The mod has two halves, and you can use either one without the other:
 2. Install the mod in [Windhawk](https://windhawk.net/) and open Claude.
 3. If nothing changes, quit Claude fully, from the tray too, and reopen it.
 
-Saving settings updates open windows.
+Saving settings updates open windows. If a page looks wrong, **Copy a layout report** copies how it's built, without any text, to help fix the mod. It copies 5 seconds after saving, so you can open a menu or hover something first.
 
 - **Just the redesign:** turn off **Transparency**. Everything becomes solid, and the rest of the look stays.
 - **More or less glass:** change **Sidebar opacity** and **Chat opacity**. At 100, they're solid.
@@ -28,6 +28,8 @@ Saving settings updates open windows.
 
 A large "Claude" or "Claude Code" heads the sidebar, beside the Claude starburst or Clawd, the Claude Code character. Switch between Chat and Code, and Clawd helps change the title. He might type it on his laptop, push it away or fetch a bulldozer.
 
+For something quieter, set **Switching between Chat and Code** to the quick slide: "Code" just slides out from under "Claude", and back.
+
 You can also pick him up and drop him somewhere. He'll find his own way home.
 
 Choose the title's size, color, logo, cursor and animation speed, or set the size to 0 to hide it. The animations stay off if Windows animation effects are off.
@@ -36,32 +38,40 @@ Choose the title's size, color, logo, cursor and animation speed, or set the siz
 
 - **Anthropic Sans everywhere** replaces the Windows system font.
 - **Serif sidebar**, **Serif menus and dialogs** and **Serif headings in replies** use Anthropic Serif, each with its own switch. Only the headings start on.
-- **Warm colors** uses Claude's ivory tones in place of plain white and gray.
+- The open chat's title is set in Anthropic Serif.
+- **Warm colors** uses Claude's ivory tones in place of plain white and gray, and softer text in dark mode.
 
-The mod uses the fonts that come with the Claude app.
+The mod uses the fonts that come with the Claude app. For serif replies, choose the serif chat font in Claude's own settings.
 
 ### Layout
 
 - **Empty title bar** clears the top of the window, leaving the sidebar's buttons, a compact Chat and Code switch, and the window controls.
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
+- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Click it for Claude's usage card. It needs the empty title bar.
+- **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
+- **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
 - **No outlines** replaces thin borders with soft shadows and faint fills.
-- **Auto-hide scrollbars** and **Larger scrollbars** also remove the arrows.
+- **Scrollbars** can auto-hide, be larger, or both, and then have no arrows. Both is the default.
 
-All of these start on. You can also change the sidebar's text size and the message box's corners.
+All of these except **Thinking shimmer** start on. You can also change the sidebar's text size and the message box's corners.
 
 ## Transparency
 
 **Transparency** is the main switch. While it's off, the settings below have no effect, except for the blur behind dialogs.
+
+With **Transparency effects** off in Windows, dialogs and menus are solid and the rest stays as set. With **Animation effects** off, Clawd stays still.
 
 | Setting | Starts at | What it does |
 |---|---|---|
 | Glass | Claude's own | Keeps the app's Mica, or uses Acrylic, Mica or Mica Alt |
 | Sidebar opacity | 30% | 0 is clear and 100 is solid |
 | Chat opacity | 50% | Goes down to 40% |
-| Message box opacity | 65% | Goes down to 30% |
+| Page opacity | 80% | Library, Plugins and similar pages |
+| Code opacity | 100% | Files and code in the Code tab's side panels |
 | Menu opacity | 55% | Blurs what's behind. Needs **Refined menus** |
-| Dialog opacity | 60% | Needs the blur behind dialogs |
+| Dialog opacity, with blur | 85% | Only while the blur behind dialogs is on |
+| Message box opacity | 65% | Goes down to 30% |
 | Blur behind dialogs | 8 px | Blurs the window instead of darkening it. 0 turns it off |
 
 Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave **Glass** on Claude's own to use it.
@@ -70,4 +80,14 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
 
-The mod changes how the app looks while it runs. It doesn't change the app's files, and it leaves permission prompts alone. A Claude update can break some of the styling until the mod catches up.
+The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
+
+## How it works
+
+The mod runs inside Claude's main process. Once Claude has started, it:
+
+- sets the window's glass and lets it show through,
+- adds a style sheet to each page, and
+- runs small scripts for the title, Clawd and the usage indicator, kept apart from Claude's own scripts.
+
+Your settings reach these over a local pipe that only Claude, running as you, can open. Nothing is downloaded and nothing is sent anywhere: the usage indicator only reads what Claude already shows on screen. Turning the mod off or removing it undoes everything in the open windows.
