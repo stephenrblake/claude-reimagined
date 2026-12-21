@@ -2,7 +2,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark-2.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark-2.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -65,8 +65,8 @@ With **Transparency effects** off in Windows, dialogs and menus are solid and th
 | Setting | Starts at | What it does |
 |---|---|---|
 | Glass | Claude's own | Keeps the app's Mica, or uses Acrylic, Mica or Mica Alt |
-| Sidebar opacity | 30% | 0 is clear and 100 is solid |
-| Chat opacity | 50% | Goes down to 40% |
+| Sidebar opacity | 50% | 0 is clear and 100 is solid |
+| Chat opacity | 70% | Goes down to 40% |
 | Page opacity | 80% | Library, Plugins and similar pages |
 | Code opacity | 100% | Files and code in the Code tab's side panels |
 | Menu opacity | 55% | Blurs what's behind. Needs **Refined menus** |

@@ -16,7 +16,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark-2.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark-2.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -79,8 +79,8 @@ With **Transparency effects** off in Windows, dialogs and menus are solid and th
 | Setting | Starts at | What it does |
 |---|---|---|
 | Glass | Claude's own | Keeps the app's Mica, or uses Acrylic, Mica or Mica Alt |
-| Sidebar opacity | 30% | 0 is clear and 100 is solid |
-| Chat opacity | 50% | Goes down to 40% |
+| Sidebar opacity | 50% | 0 is clear and 100 is solid |
+| Chat opacity | 70% | Goes down to 40% |
 | Page opacity | 80% | Library, Plugins and similar pages |
 | Code opacity | 100% | Files and code in the Code tab's side panels |
 | Menu opacity | 55% | Blurs what's behind. Needs **Refined menus** |
@@ -134,7 +134,7 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   #! $min: 8
   #! $max: 28
   #! $format: slider
-- SidebarOpacity: 30
+- SidebarOpacity: 50
   $name: Sidebar opacity (%)
   $description: 0 is clear glass and 100 is solid.
   #! $min: 0
@@ -142,7 +142,7 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   #! $format: slider
   #! $showIf:
   #!   Transparency: [true]
-- ChatOpacity: 50
+- ChatOpacity: 70
   $name: Chat opacity (%)
   $description: 100 is solid. The lowest is 40, to keep text readable.
   #! $min: 40
@@ -494,10 +494,12 @@ ${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-co
 }
 /* A permission request waits just above the message box, in the place where the
    conversation fades out, so while one shows the fade goes, as with Claude's own glass.
-   The request keeps its own solid card. Claude also paints a solid strip behind it
-   once it sticks there; that goes too, as Claude's glass does. */
+   The conversation still ends at the top of the message box, so nothing shows through
+   the box. Claude also paints a solid strip behind the request once it sticks there;
+   that goes too, as Claude's glass does. */
 ${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-container]:has([data-transcript-cards] ${approval}) {
-  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000) !important;
+  mask-image: linear-gradient(#000, #000),
+    linear-gradient(#000 var(--wh-foot), transparent var(--wh-foot)) !important;
 }
 ${pane} [data-transcript-cards]::before { background-color: transparent !important; }
 /* Only whole cards: a row of buttons, such as under Claude's next-step box, can carry
