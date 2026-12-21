@@ -2,7 +2,7 @@
 // @id              claude-rethought
 // @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         1.0
+// @version         1.1
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -54,6 +54,7 @@ Choose the title's color, logo, cursor and animation speed. The animations stay 
 - **Serif sidebar**, **Serif menus and dialogs** and **Serif headings in replies** use Anthropic Serif, each with its own switch. Only the headings start on.
 - The open chat's title is set in Anthropic Serif.
 - **Warm colors** uses Claude's ivory tones in place of plain white and gray, and softer text in dark mode.
+  When nothing is see-through, because Transparency or Windows' Transparency effects are off, it tunes the colors as a set, like Claude's earlier design: the sidebar a step darker than the chat, warm ink for the sidebar, replies and title, and warm borders and menus.
 
 The mod uses the fonts that come with the Claude app. For serif replies, choose the serif chat font in Claude's own settings.
 
@@ -2278,7 +2279,7 @@ ${calm} :is([data-cds="ChatComposer"], [data-code-composer-column], .epitaxy-tit
   const bubbles = s => `
 ${calm} [data-cds="UserMessage"] { --cds-message-bubble-radius: 14px; }
 ${s.warm ? `${calm} [data-cds="UserMessage"]:not([class*="bubble-hue"], [class*="bubble-hue"] *, [data-engine-style~="user-ink"] *) {
-  --cds-bg-user-message: ${s.see ? 'light-dark(#b59c6640, #ecdcb824)' : 'light-dark(#f0eee6, #35332f)'} !important;
+  --cds-bg-user-message: ${s.see ? 'light-dark(#b59c6640, #ecdcb824)' : 'light-dark(#f0eee6, #322f2b)'} !important;
 }` : ''}`;
   // No outlines. Claude draws those of real text fields another way, so they
   // stay, as do the ones that mark a selected item or a question to answer.
@@ -2477,7 +2478,50 @@ html[data-dframe]:not([data-cds-contrast="more"]) .cds-dialog-card { --cds-surfa
 html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) :is([data-epitaxy-transcript-region], [data-claude-chat-column]) {
   --cds-text-primary: #e5e3da;
   --cds-text-secondary: #b0aea5;
-}` : ''}
+}${s.see && s.sidebar < 100 && !s.solidMenus ? '' : `
+/* A solid sidebar's text is a step quieter than the chat's, in warm ink, like
+   Claude's earlier design. Over glass it stays brighter, so it reads over the desktop. */
+${calm} .dframe-root .dframe-sidebar, ${calm} .dframe-root .dframe-sidebar .dframe-sidebar-body {
+  --cds-text-primary: light-dark(#3d3d3a, #c3c2b7) !important;
+  --cds-text-secondary: light-dark(#73726c, #898781) !important;
+}`}${s.see && !s.solidMenus ? '' : `
+/* Without real transparency (Transparency off, or Windows' Transparency effects off),
+   the colors are tuned as a set: the sidebar and title strip a step darker than the
+   chat, warm ink for text, and warm hairlines and popovers. */
+${calm} .dframe-root {
+  --wh-tint: light-dark(#f0eee6, #161514) !important;
+  --cds-surface-0: light-dark(#f0eee6, #161514) !important;
+  --cds-surface-1: light-dark(#faf9f5, #1f1e1c) !important;
+  --df-bg-page: light-dark(#faf9f5, #1f1e1c) !important;
+  /* The ground under the message box and the row below it. */
+  --cds-page-bg: light-dark(#faf9f5, #1f1e1c) !important;
+  --cds-ground: light-dark(#faf9f5, #1f1e1c) !important;
+  --epitaxy-transcript-surface: light-dark(#faf9f5, #1f1e1c) !important;
+  --cds-scroll-fade-strip-color: light-dark(#faf9f5, #1f1e1c) !important;
+  --cds-surface-popover: light-dark(#fdfcf9, #292725) !important;
+  --cds-border-line: light-dark(#1f1e1d1a, #f0e6d417) !important;
+  --cds-border-line-muted: light-dark(#1f1e1d0f, #f0e6d40d) !important;
+  --cds-text-muted: light-dark(#73726c, #8f8d85) !important;
+}
+${calm} body { background: light-dark(#f0eee6, #161514) !important; }
+${calm} .dframe-root .dframe-sidebar { --wh-side: light-dark(#f0eee6, #161514) !important; }
+${calm} .dframe-root > main.dframe-content { --wh-strip: light-dark(#f0eee6, #161514) !important; }
+${calm} .dframe-root:not([data-engine-glass]) > main.dframe-content > .dframe-content-inner { background: light-dark(#faf9f5, #1f1e1c) content-box !important; }
+/* The Code tab's replies get the same warm text as the Chat tab's. Code, links, diffs,
+   approval cards and anything Claude colors on purpose keep their own colors. */
+${calm} :is([data-epitaxy-transcript-region], [data-holds-transcript]) {
+  --cds-text-primary: light-dark(#262624, #e5e3da) !important;
+  --cds-text-secondary: light-dark(#5e5d59, #b0aea5) !important;
+  color: light-dark(#262624, #e5e3da);
+}
+${calm} :is([data-epitaxy-transcript-region], [data-holds-transcript]) :is(p, li, h1, h2, h3, h4, h5, td, th, strong, b, em, blockquote):not(pre *, code *, a, a *, .epitaxy-diff *, .epitaxy-fence *, ${approval} *, [style*="color"], [class*="danger"], [class*="warning"], [class*="error"], [class*="success"], [class*="accent"], [class*="link"]) {
+  color: light-dark(#262624, #e5e3da) !important;
+}
+/* The chat's title, a touch softer than the replies. */
+${calm} :is(.epitaxy-titlebar, .dframe-chrome-title-slot) {
+  --cds-text-primary: light-dark(#30302e, #dcd9ce) !important;
+  color: light-dark(#30302e, #dcd9ce) !important;
+}`}` : ''}
 /* Tables in replies keep Claude's own lines, with no frame of ours, and get a tinted
    header and faint stripes. The outer cells get a little room, so text isn't flush
    against a tint. Inline code is tinted clay. */
@@ -2587,7 +2631,7 @@ ${s.fine ? fine(s.text) : ''}
 ${chosen}
 ${s.see ? `/* With Transparency, the open chat's clay highlight lets the glass through too. */
 ${picked} { --df-selected: color-mix(in srgb, #d97757 75%, transparent); }
-` : ''}${s.see && s.sidebar < 100 ? `/* Dark mode over a light desktop: a soft shadow under the sidebar's light text
+` : ''}${s.see && s.sidebar < 100 && !s.solidMenus ? `/* Dark mode over a light desktop: a soft shadow under the sidebar's light text
    keeps it readable without darkening the glass. */
 html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root:not([data-phone-sheet]) .dframe-sidebar {
   text-shadow: 0 0 2px rgb(0 0 0 / 0.7), 0 0 10px rgb(0 0 0 / 0.5);

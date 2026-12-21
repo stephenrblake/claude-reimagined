@@ -40,6 +40,7 @@ Choose the title's color, logo, cursor and animation speed. The animations stay 
 - **Serif sidebar**, **Serif menus and dialogs** and **Serif headings in replies** use Anthropic Serif, each with its own switch. Only the headings start on.
 - The open chat's title is set in Anthropic Serif.
 - **Warm colors** uses Claude's ivory tones in place of plain white and gray, and softer text in dark mode.
+  When nothing is see-through, because Transparency or Windows' Transparency effects are off, it tunes the colors as a set, like Claude's earlier design: the sidebar a step darker than the chat, warm ink for the sidebar, replies and title, and warm borders and menus.
 
 The mod uses the fonts that come with the Claude app. For serif replies, choose the serif chat font in Claude's own settings.
 
