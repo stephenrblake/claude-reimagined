@@ -2718,6 +2718,11 @@ ${[1.25, 1.5, 1.75, 2, 2.5, 3].map(n => `@media (min-resolution: ${n - 0.01}dppx
 html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before,
 html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::after { transition: none !important; z-index: 3; }
 html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before { position: relative; }
+/* Claude also lays a solid band over the top of the shown sidebar, to hide the
+   title bar beneath it, and the band covers the title and logo. The sidebar comes
+   up above both instead, and hides the title bar by itself. */
+html[data-dframe] .dframe-root[data-collapsed][data-peeked] aside.dframe-sidebar,
+html[data-dframe] .dframe-root[data-collapsed][data-peeked] aside.dframe-sidebar > .dframe-sidebar-body { z-index: 60 !important; }
 ${morphs ? `/* Leaving the Code tab: Clawd walks past "Claude" and pushes "Code" away. */
 html[data-wh-away] .dframe-root .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before { opacity: 0; transition: none !important; }
 /* Part of the strip that moves the window covers the title. A handle over Clawd
