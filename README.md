@@ -1,4 +1,4 @@
-# Claude Reimagined
+# Claude, Rethought
 
 | Before | After |
 |:---:|:---:|

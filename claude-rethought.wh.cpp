@@ -1,8 +1,8 @@
 // ==WindhawkMod==
-// @id              claude-reimagined
-// @name            Claude Reimagined
+// @id              claude-rethought
+// @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         0.69
+// @version         0.168
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -12,7 +12,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Claude Reimagined
+# Claude, Rethought
 
 | Before | After |
 |:---:|:---:|
@@ -31,7 +31,7 @@ The mod has two halves, and you can use either one without the other:
 2. Install the mod in [Windhawk](https://windhawk.net/) and open Claude.
 3. If nothing changes, quit Claude fully, from the tray too, and reopen it.
 
-Saving settings updates open windows.
+Saving settings updates open windows. If a page looks wrong, **Copy a layout report** copies how it's built, without any text, to help fix the mod. It copies 5 seconds after saving, so you can open a menu or hover something first.
 
 - **Just the redesign:** turn off **Transparency**. Everything becomes solid, and the rest of the look stays.
 - **More or less glass:** change **Sidebar opacity** and **Chat opacity**. At 100, they're solid.
@@ -42,6 +42,8 @@ Saving settings updates open windows.
 
 A large "Claude" or "Claude Code" heads the sidebar, beside the Claude starburst or Clawd, the Claude Code character. Switch between Chat and Code, and Clawd helps change the title. He might type it on his laptop, push it away or fetch a bulldozer.
 
+For something quieter, set **Switching between Chat and Code** to the quick slide: "Code" just slides out from under "Claude", and back.
+
 You can also pick him up and drop him somewhere. He'll find his own way home.
 
 Choose the title's size, color, logo, cursor and animation speed, or set the size to 0 to hide it. The animations stay off if Windows animation effects are off.
@@ -50,32 +52,40 @@ Choose the title's size, color, logo, cursor and animation speed, or set the siz
 
 - **Anthropic Sans everywhere** replaces the Windows system font.
 - **Serif sidebar**, **Serif menus and dialogs** and **Serif headings in replies** use Anthropic Serif, each with its own switch. Only the headings start on.
-- **Warm colors** uses Claude's ivory tones in place of plain white and gray.
+- The open chat's title is set in Anthropic Serif.
+- **Warm colors** uses Claude's ivory tones in place of plain white and gray, and softer text in dark mode.
 
-The mod uses the fonts that come with the Claude app.
+The mod uses the fonts that come with the Claude app. For serif replies, choose the serif chat font in Claude's own settings.
 
 ### Layout
 
 - **Empty title bar** clears the top of the window, leaving the sidebar's buttons, a compact Chat and Code switch, and the window controls.
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
+- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. Click it for Claude's usage card. It needs the empty title bar.
+- **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
+- **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
 - **No outlines** replaces thin borders with soft shadows and faint fills.
-- **Auto-hide scrollbars** and **Larger scrollbars** also remove the arrows.
+- **Scrollbars** can auto-hide, be larger, or both, and then have no arrows. Both is the default.
 
-All of these start on. You can also change the sidebar's text size and the message box's corners.
+All of these except **Thinking shimmer** start on. You can also change the sidebar's text size and the message box's corners.
 
 ## Transparency
 
 **Transparency** is the main switch. While it's off, the settings below have no effect, except for the blur behind dialogs.
+
+With **Transparency effects** off in Windows, dialogs and menus are solid and the rest stays as set. With **Animation effects** off, Clawd stays still.
 
 | Setting | Starts at | What it does |
 |---|---|---|
 | Glass | Claude's own | Keeps the app's Mica, or uses Acrylic, Mica or Mica Alt |
 | Sidebar opacity | 30% | 0 is clear and 100 is solid |
 | Chat opacity | 50% | Goes down to 40% |
-| Message box opacity | 65% | Goes down to 30% |
+| Page opacity | 80% | Library, Plugins and similar pages |
+| Code opacity | 100% | Files and code in the Code tab's side panels |
 | Menu opacity | 55% | Blurs what's behind. Needs **Refined menus** |
-| Dialog opacity | 60% | Needs the blur behind dialogs |
+| Dialog opacity, with blur | 85% | Only while the blur behind dialogs is on |
+| Message box opacity | 65% | Goes down to 30% |
 | Blur behind dialogs | 8 px | Blurs the window instead of darkening it. 0 turns it off |
 
 Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave **Glass** on Claude's own to use it.
@@ -100,59 +110,110 @@ The mod changes how the app looks while it runs. It doesn't change the app's fil
   - acrylic: Acrylic (blurs the windows behind)
   - mica: Mica (tinted by the wallpaper)
   - tabbed: Mica Alt (stronger wallpaper tint)
+- WarmColors: true
+  $name: Warm colors
+  $description: Uses Claude's ivory tones in place of plain white and gray.
+- FloatingPanel: true
+  $name: Raised chat panel
+  $description: Sets the chat in its own panel, with a rounded corner beside the sidebar.
+- Borderless: true
+  $name: No outlines
+  $description: Takes the thin outlines off the message box, cards, code blocks, menus and dialogs. Soft shadows and faint fills set them apart instead. Text fields, selected items and permission prompts keep theirs.
+- ComposerRadius: 18
+  $name: Message box corners (px)
+  #! $min: 8
+  #! $max: 28
+  #! $format: slider
 - SidebarOpacity: 30
   $name: Sidebar opacity (%)
   $description: 0 is clear glass and 100 is solid.
   #! $min: 0
   #! $max: 100
   #! $format: slider
+  #! $showIf:
+  #!   Transparency: [true]
 - ChatOpacity: 50
   $name: Chat opacity (%)
   $description: 100 is solid. The lowest is 40, to keep text readable.
   #! $min: 40
   #! $max: 100
   #! $format: slider
-- HeroWeight: 400
-  $name: Hero heading weight
-  $description: 300 is light and 800 is heavy.
-  #! $min: 300
-  #! $max: 800
+  #! $showIf:
+  #!   Transparency: [true]
+- PageOpacity: 80
+  $name: Page opacity (%)
+  $description: Full pages such as Library, Plugins and Scheduled. Their cards keep their own color, so the page itself can show more glass than a solid page.
+  #! $min: 30
+  #! $max: 100
   #! $format: slider
-- HeroSize: 115
-  $name: Hero heading size (%)
-  #! $min: 80
-  #! $max: 160
+  #! $showIf:
+  #!   Transparency: [true]
+- CodeOpacity: 100
+  $name: Code opacity (%)
+  $description: Files and code in the Code tab's side panels. Starts solid, so code is easy to read.
+  #! $min: 30
+  #! $max: 100
   #! $format: slider
-- TitleSize: 28
-  $name: Sidebar title size (px)
-  $description: The large "Claude" or "Claude Code" at the top of the sidebar. 0 hides it.
-  #! $min: 0
-  #! $max: 40
+  #! $showIf:
+  #!   Transparency: [true]
+- MenuOpacity: 55
+  $name: Menu opacity (%)
+  $description: For the refined menus. What is behind them is blurred.
+  #! $min: 30
+  #! $max: 100
   #! $format: slider
-- TitleLogo: true
-  $name: Claude logo beside the title
-- CodeLogo: clawd
-  $name: Logo in the Code tab
+  #! $showIf:
+  #!   Transparency: [true]
+  #!   FineMenus: [true]
+- DialogOpacity: 85
+  $name: Dialog opacity, with blur (%)
+  $description: Used only while the blur behind dialogs is above 0.
+  #! $min: 30
+  #! $max: 100
+  #! $format: slider
+  #! $showIf:
+  #!   Transparency: [true]
+  #! $hideIf:
+  #!   DialogBlur: [0]
+- ComposerOpacity: 65
+  $name: Message box opacity (%)
+  $description: 100 is solid. It stays solid while Transparency is off.
+  #! $min: 30
+  #! $max: 100
+  #! $format: slider
+  #! $showIf:
+  #!   Transparency: [true]
+- Logo: clawd
+  $name: Logo beside the title
   $options:
-  - clawd: Clawd, the Claude Code character (the starburst morphs into it)
-  - burst: The starburst, as in Chat
-- TitleCursor: block
-  $name: Cursor when "Code" is typed
-  $options:
-  - block: Block, like a terminal
-  - bar: Thin line
-  - none: No cursor
-- TitleSpeed: 100
-  $name: Title animation speed (%)
-  $description: 100 takes about three quarters of a second. Higher is faster.
-  #! $min: 50
-  #! $max: 200
-  #! $format: slider
+  - clawd: Starburst, with Clawd in Code (the starburst morphs into him)
+  - burst: Starburst
+  - none: None
 - TitleColor: ink
   $name: Sidebar title color
   $options:
   - ink: Ink (near-black, as on claude.com)
   - clay: Clay (Claude's orange)
+- TitleSwitch: clawd
+  $name: Switching between Chat and Code
+  $options:
+  - clawd: Animated, with "Code" typed out, and Clawd's acts when he's the logo
+  - slide: A quick slide, "Code" coming out from under "Claude"
+- TitleCursor: block
+  $name: Cursor when "Code" is typed
+  $description: Only for the animated switch.
+  $options:
+  - block: Block, like a terminal
+  - bar: Thin line
+  - none: No cursor
+  #! $showIf:
+  #!   TitleSwitch: [clawd]
+- TitleSpeed: 100
+  $name: Title animation speed (%)
+  $description: For both switch styles. At 100 the animations take about three quarters of a second and the slide a fifth. Higher is faster.
+  #! $min: 50
+  #! $max: 200
+  #! $format: slider
 - FineSidebar: true
   $name: Refined sidebar
   $description: Sets the sidebar's type, spacing and colors the way Anthropic's own site does.
@@ -161,42 +222,20 @@ The mod changes how the app looks while it runs. It doesn't change the app's fil
   $description: Needs the refined sidebar. Claude's own size is 14.
   #! $min: 12
   #! $max: 18
+  #! $showIf:
+  #!   FineSidebar: [true]
+- CompactMode: true
+  $name: Compact mode
+  $description: Shorter rows and less space between groups in the sidebar, in popup and right-click menus, and in the floating session panel (Environment, Connectors, Outputs), so more fits.
 - FineMenus: true
   $name: Refined menus
   $description: Gives popup and right-click menus the sidebar's type, spacing and colors.
-- MenuOpacity: 55
-  $name: Menu opacity (%)
-  $description: For the refined menus. What is behind them is blurred.
-  #! $min: 30
-  #! $max: 100
-  #! $format: slider
 - DialogBlur: 8
   $name: Blur behind dialogs (px)
   $description: Blurs the window behind an open dialog in place of darkening it. 0 keeps Claude's dark backdrop.
   #! $min: 0
   #! $max: 24
   #! $format: slider
-- DialogOpacity: 60
-  $name: Dialog opacity (%)
-  $description: Used while the blur behind dialogs is on.
-  #! $min: 30
-  #! $max: 100
-  #! $format: slider
-- FloatingPanel: true
-  $name: Raised chat panel
-  $description: Sets the chat in its own panel, with a rounded corner beside the sidebar.
-- EmptyTitleBar: true
-  $name: Empty title bar
-  $description: Keeps the top of the window clear, except for the sidebar's buttons and the window's own. The chat's title and any side panel tabs move down a row. Turn this off to run the chat panel up to the top, without the rounded corner. Needs the raised chat panel.
-- AutoHideScrollbars: true
-  $name: Auto-hide scrollbars
-  $description: Shows the thumb while you scroll or point at the scrollbar. Also removes the arrows.
-- LargerScrollbars: true
-  $name: Larger scrollbars
-  $description: Makes scrollbars 4 pixels thicker. Also removes the arrows. Turn both scrollbar options off for Claude's own.
-- WarmColors: true
-  $name: Warm colors
-  $description: Uses Claude's ivory tones in place of plain white and gray.
 - BrandFont: true
   $name: Anthropic Sans everywhere
   $description: Replaces the system font (Segoe UI) throughout the app. Claude's accessibility fonts are left alone.
@@ -209,20 +248,30 @@ The mod changes how the app looks while it runs. It doesn't change the app's fil
 - SerifHeadings: true
   $name: Serif headings in replies
   $description: Large headings only. Small ones stay in the sans font.
-- ComposerRadius: 18
-  $name: Message box corners (px)
-  #! $min: 8
-  #! $max: 28
-  #! $format: slider
-- ComposerOpacity: 65
-  $name: Message box opacity (%)
-  $description: 100 is solid. It stays solid while Transparency is off.
-  #! $min: 30
-  #! $max: 100
-  #! $format: slider
-- Borderless: true
-  $name: No outlines
-  $description: Takes the thin outlines off the message box, cards, code blocks, menus and dialogs. Soft shadows and faint fills set them apart instead. Text fields, selected items and permission prompts keep theirs.
+- Shimmer: false
+  $name: Thinking shimmer
+  $description: The light that sweeps across "Thinking" and other status text while Claude works. Off keeps the text still.
+- Scrollbars: both
+  $name: Scrollbars
+  $description: Every choice but Claude's own also removes the arrows.
+  $options:
+  - both: Auto-hide and larger
+  - autohide: Auto-hide (shows while you scroll or point at it)
+  - larger: Larger (4 pixels thicker)
+  - claude: Claude's own
+- EmptyTitleBar: true
+  $name: Empty title bar
+  $description: Keeps the top of the window clear, except for the sidebar's buttons and the window's own. The chat's title and any side panel tabs move down a row. Turn this off to run the chat panel up to the top, without the rounded corner. Needs the raised chat panel.
+  #! $showIf:
+  #!   FloatingPanel: [true]
+- PlanUsage: true
+  $name: Plan usage in the title bar
+  $description: Shows the plan usage from the sidebar's wheel and when it resets, read only from what Claude already shows. Click it for Claude's usage card. Needs the empty title bar.
+  #! $showIf:
+  #!   EmptyTitleBar: [true]
+- Diagnostics: false
+  $name: Copy a layout report
+  $description: Turn on and save while a page looks wrong. 5 seconds later, a report of how it's built is copied to the clipboard, to help fix the mod. It holds layout only, no text or content. Turn it off again afterwards.
 */
 // ==/WindhawkModSettings==
 
@@ -267,9 +316,15 @@ HANDLE g_pipe = INVALID_HANDLE_VALUE;
 HANDLE g_stop, g_changed, g_worker;
 std::string g_bootstrap;
 
-// Runs in the app's main process. It only sets a window material and adds CSS.
+// The mod's own script, run once in the app's main process (Electron). It sets the
+// window's material and keeps its background clear, adds the mod's CSS to Claude's
+// pages, and runs the mod's page scripts in an isolated world: the logo, the slide,
+// the switch drawing, the usage chip and the glass tints. It also listens for a few
+// window messages to tell when the title bar is pressed. Everything is in this file:
+// nothing is downloaded, and nothing is sent anywhere. Settings come in over a local
+// pipe from Windhawk, and closing that pipe undoes everything.
 constexpr char kLive[] = R"LIVE(function (electron, socket) {
-  const { app, webContents, BrowserWindow, nativeTheme } = electron;
+  const { app, webContents, BrowserWindow, nativeTheme, webFrameMain } = electron;
   const pages = new Map(), windows = new Map();
   let closed = false, settings, input = '';
 
@@ -279,6 +334,11 @@ constexpr char kLive[] = R"LIVE(function (electron, socket) {
       return (u.protocol === 'app:' && u.host === 'localhost') || u.origin === 'https://claude.ai';
     } catch { return false; }
   };
+  // Colors that several rules share: the paper of menus and boxes, the warmer paper
+  // of dialogs and of question cards, the text, and the hairline around floating parts.
+  const paperTone = 'light-dark(#fdfcf9, #2a2927)', sheetTone = 'light-dark(#f4f1e9, #2a2927)',
+    askTone = 'light-dark(#f1ede3, #2a2927)', inkTone = 'light-dark(#30302e, #e8e6dc)',
+    edgeLine = 'var(--wh-edge, light-dark(#1414131a, #faf9f51f))';
   const holds = (view, c) => view.webContents === c || (view.children || []).some(v => holds(v, c));
   const ownerOf = c => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() &&
     (w.webContents === c || holds(w.contentView, c)));
@@ -306,12 +366,24 @@ ${pane} .tiles-shell:not(.is-moving, .tiles-overlay-shell) :is([data-pane-root],
 ${pane} .tiles-shell:not(.is-moving, .tiles-overlay-shell) .cm-editor:has(.cm-lineWrapping) .cm-gutters {
   background: transparent !important;
 }
+/* Files and code in those panels: solid at first, so code is easy to read. */
+${pane} .tiles-shell:not(.is-moving, .tiles-overlay-shell) :is([data-file-viewer], .cm-editor:not([data-file-viewer] *)) {
+  background: ${s.codeOpacity < 100 ? `color-mix(in srgb, var(--df-bg-page, var(--cds-surface-1)) ${s.codeOpacity}%, transparent)` : 'var(--df-bg-page, var(--cds-surface-1))'} !important;
+}
+/* Tabs in Code's panels, such as an open file's: Claude draws each tab's rounded shape
+   as a layer under it. That layer takes the message box's see-through warm color; the
+   tab keeps its shape, outline and hover. */
+${pane} [data-view-tab-bar] [data-vtb-underlay] {
+  /* Claude forces this layer's color from its own style layer, which outranks any
+     forced color here. It names the color by --cds-surface-1, so that is what changes. */
+  --cds-surface-1: ${s.box < 100 ? `color-mix(in srgb, var(--cds-surface-popover) ${s.box}%, transparent)` : 'var(--cds-surface-popover)'};
+}
 /* An open Chat conversation. Text scrolls under its message box, and a blur
-   leaves that text sharp in a transparent window, so keep that strip nearly solid at first. */
+   leaves that text sharp in a transparent window, so keep that strip solid at first. */
 ${pane} [data-claude-chat-column][data-autoscroll-container] { background: transparent !important; }
 ${pane} [data-chat-input-container][data-chat-input-conversation] {
   animation: wh-shown 1ms;
-  --wh-dock: color-mix(in srgb, var(--df-bg-page, var(--cds-surface-1)) 94%, transparent);
+  --wh-dock: var(--df-bg-page, var(--cds-surface-1));
   background: linear-gradient(transparent, var(--wh-dock) 23px) !important;
 }
 /* Once the page script has measured the box, the messages fade out as they reach
@@ -319,11 +391,25 @@ ${pane} [data-chat-input-container][data-chat-input-conversation] {
 ${pane} [data-chat-input-container][data-wh-dock] { --wh-ground: var(--cds-page-bg); background: none !important; }
 ${pane} [data-chat-input-container][data-wh-dock] > * { --cds-page-bg: transparent; --cds-ground: transparent; }
 ${pane} [data-chat-input-container][data-wh-dock] [data-approval-prompt] { --cds-page-bg: var(--wh-ground); --cds-ground: var(--wh-ground); }
-/* Pages such as Plugins. Their color covers the whole panel, scrollbar and all. */
+/* Pages such as Plugins. Their color covers the whole panel, scrollbar and all.
+   Claude's frame for a page that holds no conversation is cleared at once: what
+   scrolls, the page placed in it, and the bar at its top. The page script then finds
+   any other part painted in the page's color, once the page has settled. */
+${pane} :is(.dframe-pane-scroller:has(> [data-route-outlet]:not([data-holds-transcript])), [data-route-outlet]:not([data-holds-transcript]) > [class*="bg-surface-"], [data-route-outlet]:not([data-holds-transcript]) .dframe-header):not([data-approval-prompt], [data-approval-prompt] *) { background: transparent !important; }
 ${pane} [data-wh-fill~="self"], ${pane} [data-wh-fill~="before"]::before, ${pane} [data-wh-fill~="after"]::after { background: transparent !important; }
 ${pane} [data-wh-line] { opacity: 0 !important; }
-${pane} > main.dframe-content > .dframe-content-inner.dframe-content-inner:has([data-wh-fill]):not(:has(.dframe-pane-col ~ .dframe-pane-col)) {
-  background: color-mix(in srgb, var(--cds-page-bg) ${Math.round(s.chat * 0.6)}%, transparent) content-box !important;
+/* The line under a row of tabs, such as Library's, a little softer. */
+${calm} :is([role="tablist"], [data-orientation][data-variant="underline"]) {
+  --cds-border-line: light-dark(#1f1e1d14, #faf9f50f);
+  --cds-border-line-muted: light-dark(#1f1e1d0d, #faf9f50a);
+}
+/* Recents' date headings (Today, Yesterday) are table header cells that stick. They
+   are named by Claude, so they don't wait on the scan. */
+${pane} :is([data-wh-band], th[data-recents-day]) { position: relative !important; top: auto !important; background: transparent !important; }
+/* Pages that aren't a conversation, such as Plugins or Library, take Page opacity. A new
+   chat is laid out like one of them, but it's a chat and keeps Chat opacity. */
+${pane} > main.dframe-content > .dframe-content-inner.dframe-content-inner:is(:has([data-wh-fill]), :has(.dframe-pane-scroller > [data-route-outlet]:not([data-holds-transcript]))):not(:has(.dframe-pane-col ~ .dframe-pane-col, [data-new-page-scroll-column])) {
+  background: color-mix(in srgb, var(--cds-page-bg) ${s.page}%, transparent) content-box !important;
 }
 /* Bars at their top, such as the one with Explore, let what scrolls show through
    and rely on a blur that a see-through window doesn't get. Fade it out there. */
@@ -358,10 +444,37 @@ ${pane} .epitaxy-titlebar [data-cds-part="toolbar-ground"] {
 }
 /* Solid strips hid the text that scrolls under the message box. Fade the text
    out there instead, as Claude's own glass does. Permission cards stay solid. */
-${pane} .engine-veil-host :is([data-docked-column-backing], [data-docked-column-edge], [data-transcript-fade-strip]) {
+${pane} :is(.engine-veil-host, [data-side-session-pane]) :is([data-docked-column-backing], [data-docked-column-edge], [data-transcript-fade-strip]) {
   background: transparent !important;
 }
 ${pane} [data-code-composer-column] { --epitaxy-transcript-surface: transparent; }
+/* While something is docked above the message box, such as Thinking or a queued
+   message, Claude paints the box's ground and a fade above the docked rows in the solid
+   page color. Clear: the conversation already fades out before it reaches them. */
+${pane} [data-cds-dock-masked] :is([data-cds="ChatComposer"], .in-data-cds-dock-masked\\:bg-ground):not([data-approval-prompt] *) { background-color: transparent !important; }
+${pane} [data-cds-dock-masked] .in-data-cds-dock-masked\\:cds-dock-fade:not([data-approval-prompt] *)::before { background-image: none !important; }
+/* Code's side panels, such as a side chat or the Files list: Claude paints what scrolls
+   in them solid, as its own scroll layer, in a color each surface inside sets again.
+   Set on the layer itself, it's clear, and shows the same glass as the main chat beside
+   it. Open files keep Code opacity. */
+${pane} [data-pane-root] :is(.own-scroll-layer, .own-scroll-layer-in-host) { --cds-scroll-fade-strip-color: transparent; }
+${pane} [data-side-session-pane] { --epitaxy-transcript-surface: transparent; }
+/* The side chat keeps room under its message box for a row of controls it doesn't have.
+   Its panel reaches the window's edge (below), so its box keeps 16px under it: the same
+   place as before, 8px above where the panel used to end. */
+${pane} [data-side-session-pane] .code-column-padding[data-approval-hotkey-scope]:not(:has([data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card)) { padding-bottom: 16px !important; }
+/* A side panel ends a little above the window's edge, and Claude fills that gap with a
+   solid shadow in the page color, pushed down under the panel. With the page showing
+   through, that shadow is a solid strip, so it goes. */
+${pane} .tiles-shell [data-pane-root][data-pane-on-ground] { box-shadow: none !important; }
+/* That gap is the tile's own 8px bottom padding. With the page showing through, the
+   panel and the gap never quite match under the side chat, so while it shows the side
+   chat the panel reaches over the gap to the window's edge. Other panels, such as a
+   terminal, are laid out differently and stay as Claude places them. */
+${pane} .tiles-shell [data-pane-root][data-pane-on-ground]:has([data-side-session-pane]) {
+  height: auto !important; max-height: none !important; align-self: stretch !important;
+  margin-bottom: -8px !important;
+}
 ${pane} [data-approval-prompt] { --epitaxy-transcript-surface: var(--cds-surface-1); }
 ${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-container] {
   --wh-foot: calc(100% - var(--epitaxy-docked-column-height, 0px));
@@ -370,7 +483,34 @@ ${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-co
   mask-size: 20px 100%, 100% 100% !important;
   mask-position: right top, 0 0 !important;
   mask-repeat: no-repeat !important;
-}`;
+}
+/* A permission request waits just above the message box, in the place where the
+   conversation fades out, so while one shows the fade goes, as with Claude's own glass.
+   The request keeps its own solid card. Claude also paints a solid strip behind it
+   once it sticks there; that goes too, as Claude's glass does. */
+${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-container]:has([data-transcript-cards] ${approval}) {
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000) !important;
+}
+${pane} [data-transcript-cards]::before { background-color: transparent !important; }
+/* Only whole cards: a row of buttons, such as under Claude's next-step box, can carry
+   the same mark as a card's root and stays as it is. */
+/* The request itself is only a little see-through, over a heavy blur, so what's behind
+   it shows as soft color and never as words, and its own text reads as before. */
+${s.see ? `html[data-dframe] :is([data-approval-prompt], .epitaxy-approval-card):not(:is([data-approval-prompt], .epitaxy-approval-card) *) {
+  background-color: color-mix(in srgb, var(--cds-surface-popover, var(--cds-surface-1)) 65%, transparent) !important;
+  backdrop-filter: blur(24px) saturate(1.2) !important;
+}
+/* Boxes inside it, such as the one naming an app, a little more solid. They sit on the
+   card, so 30% of their own over its 65% comes to about 75%. Buttons and fields keep
+   their own colors. */
+html[data-dframe] :is([data-approval-prompt], .epitaxy-approval-card):not(:is([data-approval-prompt], .epitaxy-approval-card) *)
+  :is(.epitaxy-approval-notices, .bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-3, .bg-surface-popover, .bg-page, .bg-ground, .bg-bg-000, .bg-bg-100, [data-cds="Card"]):not(button, button *, [role="button"], input, textarea, select) {
+  background-color: color-mix(in srgb, var(--cds-surface-popover, var(--cds-surface-1)) 30%, transparent) !important;
+}` : ''}
+/* While the sidebar's edge is dragged, the fade and the blur under glass pause, so
+   the conversation isn't redrawn through them on every frame. */
+${pane}:is([data-resizing], :has([data-resizing])) .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-container] { mask-image: none !important; }
+html[data-dframe] .dframe-root:is([data-resizing], :has([data-resizing])) [data-wh-under] { filter: none !important; }`;
   // Claude's starburst and the Claude Code character, Clawd, as outlines with
   // the same number of points in a square, so that one can reshape into the other.
   const outline = points => `polygon(${points.replace(/[\d.]+/g, '$&%')})`;
@@ -423,11 +563,10 @@ ${pane} .engine-veil-host > [data-epitaxy-transcript-region] [data-autoscroll-co
   const side = 'html[data-dframe] .dframe-root:not([data-phone-sheet]) .dframe-sidebar';
   const fine = size => `
 ${side}, ${side} .dframe-sidebar-body {
-  --df-row-h: ${Math.max(30, size * 2)}px;
   --df-row-font: ${size}px;
   --df-icon-size: 17px;
   --df-group-pt: 20px;
-  --cds-text-primary: light-dark(#30302e, #e8e6dc);
+  --cds-text-primary: ${inkTone};
   --cds-text-secondary: light-dark(#5e5d59, #b0aea5);
   --cds-fill-ghost-hover: light-dark(#1414130d, #faf9f512);
   letter-spacing: 0.01em;
@@ -437,13 +576,29 @@ ${side} [data-sidebar-group-label] {
   --df-group-font: ${size - 1.5}px !important;
   font-weight: 450;
 }
-${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([aria-current], [data-chosen="true"])) {
-  --cds-text-primary: light-dark(#141413, #faf9f5);
-  background-color: light-dark(#faf9f5cc, #faf9f51f);
+`;
+  // The open chat or session, in solid clay with white text, the same in Chat and Code.
+  const picked = `${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([aria-current], [data-chosen="true"]))`;
+  const chosen = `
+/* Rows get the same room on the right as on the left, so a highlighted row
+   doesn't run into the edge of the chat panel. Any row, whatever Claude builds it
+   from: in Chat, New chat is a link and the rows under it are buttons and boxes. */
+${side} .sb-row[data-row]:not(.sb-head),
+${side} [data-sidebar-group-label] {
+  width: calc(100% - 8px) !important;
+  margin-inline-end: 8px !important;
+}
+${picked} {
+  --cds-text-primary: #fff;
+  --cds-text-secondary: #ffffffbf;
+  --df-selected: #d97757;
+  --df-selected--mix: var(--df-selected);
+  --row-fill: var(--df-selected);
+  background-color: var(--df-selected) !important;
   color: var(--cds-text-primary);
 }
-${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([aria-current], [data-chosen="true"])):not(:focus-visible, :has(:focus-visible)) {
-  box-shadow: inset 0 0 0 1px light-dark(#1414131a, #faf9f51a), 0 1px 2px #1414130a;
+${picked}:not(:focus-visible, :has(:focus-visible)) {
+  box-shadow: none !important;
 }`;
   // Popup menus, which the app draws outside the window's layout. In a transparent
   // window, backdrop-filter leaves the text behind a menu sharp. So blur the layer
@@ -458,8 +613,25 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   };
   globalThis.whMenus?.stop();
   if (!mode || !document.body) return;
+  // Menus that stay open until a click blur what is under them. Nothing else does.
   const defs = make('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute' }, document.body);
-  const arrow = '[data-jump-to-latest]', layers = new Map(), arrows = new Set();
+  const layers = new Map();
+  // Hover cards come and go as the pointer passes over rows. One turns to glass only
+  // once it has stayed in one place for a moment, so sweeping across rows costs nothing.
+  const cards = new Map(), dwell = 700;
+  let wait = 0;
+  // While the sidebar's edge is dragged, Claude marks the layout. Measuring waits
+  // until it is let go, then happens once, rather than on every frame of the drag.
+  const waiting = new Set();
+  const dragging = () => !!document.querySelector('.dframe-root[data-resizing], .dframe-root [data-resizing]');
+  const unlessDragging = work => () => { if (dragging()) waiting.add(work); else work(); };
+  const drags = new MutationObserver(() => {
+    if (!waiting.size || dragging()) return;
+    const all = [...waiting];
+    waiting.clear();
+    for (const work of all) work();
+  });
+  drags.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-resizing'] });
   let marked = new Set(), frame = 0, still = 0, last = '', count = 0;
 
   function release(layer) {
@@ -470,7 +642,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   }
   // A menu under another one ends where that one starts, so that both are the same glass.
   function blur(layer, panels, cut) {
-    const sigma = panels[0].matches(arrow) ? 6 : 12;
+    const sigma = 12;
     let state = layers.get(layer);
     if (!state) {
       const id = 'wh-under-' + ++count;
@@ -511,8 +683,22 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   function update() {
     const open = new Set(), over = new Map();
     const frames = document.querySelectorAll('html[data-dframe] .dframe-root, .cds-dialog-card[data-open]');
-    for (const inner of mode > 1 ? document.querySelectorAll('.cds-menu-scroller, [data-cds="Popover"], [data-surface="popover"].shadow-panel') : []) {
-      const menu = inner.closest('.bg-surface-popover.shadow-panel, [data-cds="Popover"], [data-surface="popover"].shadow-panel');
+    const now = performance.now();
+    for (const card of [...cards.keys()]) if (!card.isConnected) cards.delete(card);
+    for (const inner of mode > 1 ? document.querySelectorAll('.cds-menu-scroller, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel') : []) {
+      const card = inner.closest('[data-cds="PreviewCard"]');
+      if (card) {
+        if (!card.checkVisibility({ visibilityProperty: true, opacityProperty: true })) { cards.delete(card); continue; }
+        const b = card.getBoundingClientRect(), at = Math.round(b.left) + ',' + Math.round(b.top), seen = cards.get(card);
+        if (!seen || seen.at !== at) {
+          cards.set(card, { at, since: now });
+          clearTimeout(wait);
+          wait = setTimeout(moved, dwell + 20);
+          continue;
+        }
+        if (now - seen.since < dwell) continue;
+      }
+      const menu = inner.closest('.bg-surface-popover.shadow-panel, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel');
       if (!menu || open.has(menu) || !menu.checkVisibility({ visibilityProperty: true })) continue;
       if (menu.closest('.dframe-root') || menu.matches('.cds-dialog-card')) continue;
       const b = menu.getBoundingClientRect();
@@ -538,26 +724,11 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       });
       if (above.length) cuts.set(low, above);
     }
-    // The button floats over the conversation, inside the layout. Where it is part
-    // of what scrolls, it keeps the app's own look.
-    for (const button of arrows) {
-      if (button.inert || button.hasAttribute('data-yields') ||
-        !button.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-      const b = button.getBoundingClientRect();
-      const x = b.left + b.width / 2, y = b.top + b.height / 2;
-      const layer = [...document.querySelectorAll('[data-autoscroll-container]')].find(n => {
-        const a = n.getBoundingClientRect();
-        return !n.contains(button) && x > a.left && x < a.right && y > a.top && y < a.bottom;
-      });
-      if (!layer) continue;
-      over.set(layer, [button]);
-      open.add(button);
-    }
     for (const layer of [...layers.keys()]) if (!over.has(layer) && !cuts.has(layer)) release(layer);
     for (const [layer, panels] of over) blur(layer, panels);
     for (const [layer, panels] of cuts) blur(layer, panels, true);
-    for (const menu of marked) if (!open.has(menu)) menu.removeAttribute('data-wh-glass');
-    for (const menu of open) menu.setAttribute('data-wh-glass', '');
+    for (const menu of marked) if (!open.has(menu)) { menu.removeAttribute('data-wh-glass'); sized.unobserve(menu); }
+    for (const menu of open) { menu.setAttribute('data-wh-glass', ''); sized.observe(menu); }
     marked = open;
     return [...layers.values()].map(l => l.shape).join('|');
   }
@@ -573,17 +744,10 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     still = 0;
     follow();
   }
-  const changes = new MutationObserver(moved);
-  // A style starts an empty animation when the button appears, which saves
-  // watching the whole page for it. The observer also reports its removal.
-  const sizes = new ResizeObserver(moved);
-  const seen = new IntersectionObserver(entries => {
-    for (const { target } of entries) if (!target.isConnected) {
-      seen.unobserve(target);
-      arrows.delete(target);
-    }
-    moved();
-  });
+  // A change inside an open menu, such as its highlight moving from item to item, leaves
+  // the menu where it is: only its size matters, which is watched on its own.
+  const changes = new MutationObserver(list => { if (list.some(m => !m.target.parentElement?.closest('[data-wh-glass]'))) moved(); });
+  const sized = new ResizeObserver(() => moved());
   // Chat's message box sits inside what scrolls. Measure where each part before it
   // has to end, at the start and at the end of the scroll range.
   const docks = new Map();
@@ -615,7 +779,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       });
       dock.setAttribute('data-wh-dock', '');
     };
-    const size = new ResizeObserver(measure);
+    const size = new ResizeObserver(unlessDragging(measure));
     const gather = () => {
       const next = [...dock.parentElement?.children || []].filter(n => n !== dock && !/^(SCRIPT|STYLE)$/.test(n.tagName));
       for (const node of parts) if (!next.includes(node)) { size.unobserve(node); clear(node); }
@@ -638,7 +802,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   // Pages such as Plugins paint their parts in the solid color of the page: what
   // scrolls, the bar above it, each section. Mark every part that does, so that
   // the panel behind can be the color, from edge to edge.
-  const fills = new Map(), lines = new Set(), colors = new Map();
+  const fills = new Map(), lines = new Set(), bands = new Set(), colors = new Map();
   const ink = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   // Conversations, changes, files and terminals have their own rules.
   const work = '[data-cds="UserMessage"], [data-cds="ChatComposer"], [data-chat-input-container], [data-testid="chat-column-body"], ' +
@@ -654,19 +818,30 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     }
     return colors.get(color);
   }
-  let gone = false;
+  let gone = false, themed = '', grounds = [], skipped = 0;
+  // The last few looks, for the layout report: when, on which kind of page, how many
+  // pages were passed over as conversations, and how many parts were marked.
+  const scans = globalThis.whScans = [];
   function bare() {
     if (gone) return;
+    skipped = 0;
     const main = document.querySelector('html[data-dframe] .dframe-root > main.dframe-content'), keep = new Set(), kept = new Set();
     if (main) {
-      const swatch = document.createElement('i');
-      swatch.style.display = 'none';
-      main.append(swatch);
-      const grounds = ['--cds-page-bg', '--cds-ground', '--df-bg-page', '--cds-surface-0', '--cds-surface-1'].map(name => {
-        swatch.style.backgroundColor = 'var(' + name + ', transparent)';
-        return rgba(getComputedStyle(swatch).backgroundColor);
-      }).filter(ground => ground[3] > 200);
-      swatch.remove();
+      // The page's own colors change only with the theme, so they are read once for each.
+      const root = document.documentElement, theme = root.className + '|' + root.getAttribute('data-mode') + '|' +
+        root.getAttribute('data-theme') + '|' + matchMedia('(prefers-color-scheme: dark)').matches;
+      if (themed !== theme) {
+        const swatch = document.createElement('i');
+        swatch.style.display = 'none';
+        main.append(swatch);
+        // Pages such as Library paint the whiter popover color instead, and Plugins white.
+        grounds = ['--cds-page-bg', '--cds-ground', '--df-bg-page', '--cds-surface-0', '--cds-surface-1', '--cds-surface-2', '--cds-surface-popover'].map(name => {
+          swatch.style.backgroundColor = 'var(' + name + ', transparent)';
+          return rgba(getComputedStyle(swatch).backgroundColor);
+        }).filter(ground => ground[3] > 200);
+        swatch.remove();
+        themed = theme;
+      }
       const solid = style => {
         const color = rgba(style.backgroundColor);
         return color[3] > 100 && grounds.some(ground => [0, 1, 2].every(i => Math.abs(ground[i] - color[i]) < 5));
@@ -681,18 +856,34 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
         if (parts.size) { keep.add(node); fills.set(node, [...parts].join(' ')); }
         return own;
       };
-      const columns = main.querySelectorAll('.dframe-pane-col');
+      // Side-by-side pages each sit in a column. Claude also keeps a column beside a
+      // single page, for its resize handles, with no page in it: that one isn't a page.
+      const columns = [...main.querySelectorAll('.dframe-pane-col')].filter(column => column.querySelector('.dframe-pane'));
       for (const page of columns.length ? columns : [main]) {
         const first = page.querySelector(work);
-        if (!page.offsetWidth || first && (seeable(first) || [...page.querySelectorAll(work)].some(seeable))) continue;
-        const tops = [], width = page === main ? (main.querySelector(':scope > .dframe-content-inner') || main).clientWidth : page.clientWidth;
-        const left = page === main ? parseFloat(getComputedStyle(main.querySelector(':scope > .dframe-content-inner') || main).paddingLeft) || 0 : 0;
+        if (!page.offsetWidth || first && (seeable(first) || [...page.querySelectorAll(work)].some(seeable))) { skipped++; continue; }
+        // How wide the page is: its own pane where there is one, such as Plugins beside
+        // the sidebar, not the area under the sidebar too.
+        const primary = page === main ? main.querySelector('.dframe-pane-primary') : null;
+        const inner = main.querySelector(':scope > .dframe-content-inner') || main;
+        const tops = [], width = primary?.offsetWidth ? primary.clientWidth : page === main ? inner.clientWidth : page.clientWidth;
+        const left = primary?.offsetWidth || page !== main ? 0 : parseFloat(getComputedStyle(inner).paddingLeft) || 0;
         const wide = width - left - 40;
         let most = 800;
         const walk = node => {
           for (const part of node.children) {
-            if (!(part instanceof HTMLElement) || part.matches('[data-approval-prompt], [role="dialog"], textarea, pre') || --most < 0) continue;
+            if (!(part instanceof HTMLElement) || part.matches('[data-approval-prompt], [data-approval-card-root], [role="dialog"], [role="alert"], [role="status"], .dframe-content-banner, [data-cds="Banner"], textarea, pre') || --most < 0) continue;
             if (part.offsetWidth < wide * 0.5) { if (getComputedStyle(part).display === 'contents') walk(part); continue; }
+            // A group heading in a list, such as Today or Yesterday, that sticks while its
+            // rows scroll under it. Cleared, it would let rows show through its text, and a
+            // see-through color wouldn't hide them either. So it stays where it is in the list.
+            const look = getComputedStyle(part);
+            if (look.position === 'sticky' && part.offsetHeight && part.offsetHeight <= 48 && solid(look) &&
+                !part.querySelector('button, input, a, [role="tab"], [role="tablist"], [role="button"]')) {
+              kept.add(part); bands.add(part);
+              walk(part);
+              continue;
+            }
             const full = part.offsetWidth >= wide, own = check(part, full);
             if (full && own.position === 'sticky' && parseFloat(own.top) >= 0 && part.offsetHeight) tops.push(part);
             walk(part);
@@ -712,50 +903,74 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
         }
       }
     }
+    scans.push(Math.round(performance.now()) + 'ms ' + (location.pathname.split('/')[1] || 'home') + (main ? '' : ' no-main') + ' passed ' + skipped + ' marked ' + keep.size);
+    if (scans.length > 10) scans.shift();
     for (const node of [...fills.keys()]) if (!keep.has(node)) { node.removeAttribute('data-wh-fill'); fills.delete(node); }
     for (const [node, parts] of fills) if (node.getAttribute('data-wh-fill') !== parts) node.setAttribute('data-wh-fill', parts);
     for (const line of lines) if (!kept.has(line)) { line.removeAttribute('data-wh-line'); lines.delete(line); }
-    for (const line of kept) { line.setAttribute('data-wh-line', ''); lines.add(line); }
+    for (const band of bands) if (!kept.has(band)) { band.removeAttribute('data-wh-band'); bands.delete(band); }
+    for (const line of kept) {
+      if (bands.has(line)) { if (!line.hasAttribute('data-wh-band')) line.setAttribute('data-wh-band', ''); continue; }
+      line.setAttribute('data-wh-line', ''); lines.add(line);
+    }
   }
   // A page arrives in pieces, and a bar can get its color once the page scrolls.
-  let bared = 0, baring = 0, settled = 0;
+  // It waits for the page to be quiet for a moment, or at most a second and a half,
+  // then runs when the browser is idle. A reply that streams in, or a scroll, only
+  // pushes it back.
+  let baring = 0, settled = 0, since = 0;
   function rebare() {
+    const now = performance.now();
+    if (!since) since = now;
     clearTimeout(settled);
-    settled = setTimeout(bare, 400);
-    if (baring) return;
-    const wait = bared + 120 - performance.now(), run = () => { baring = 0; bared = performance.now(); bare(); };
-    baring = wait > 0 ? setTimeout(run, wait) : requestAnimationFrame(run) && -1;
+    settled = setTimeout(run, now - since > 1500 ? 0 : 300);
   }
-  const parts = new MutationObserver(records => { if (records.some(r => !r.target.closest?.('[data-wh-sky], [data-wh-stage]'))) rebare(); });
+  function run() {
+    if (dragging()) return waiting.add(rebare);
+    since = 0;
+    cancelIdleCallback(baring);
+    baring = requestIdleCallback(bare, { timeout: 500 });
+  }
+  const parts = new MutationObserver(records => {
+    const last = records[records.length - 1].target;
+    if (!last.closest?.('[data-wh-sky], [data-wh-stage]')) rebare();
+  });
   parts.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('scroll', rebare, { capture: true, passive: true });
   // Where the bars that stay at the top end, and how far from there each part
   // under them starts. A style moves the edge of the fade from that.
   const under = '[data-cds-part="toolbar-ground"], .cds-page-body, [data-scrolls-under-page-header]';
   const veils = new Map();
-  function measure(key) {
+  // Everything is read before anything is marked. The marks only change how things are
+  // painted, never where they sit, so the order changes no result, only the work.
+  function look(key) {
     const { scroller, bars, parts } = veils.get(key);
-    if (!key.isConnected) return drop(key);
+    if (!key.isConnected) return () => drop(key);
     let end = -Infinity;
-    for (const bar of bars) {
-      const { position, top } = getComputedStyle(bar), stays = position === 'sticky' && bar.offsetHeight > 0;
-      bar.toggleAttribute('data-wh-veils', stays);
-      if (stays) end = Math.max(end, (parseFloat(top) || 0) + bar.offsetHeight);
-    }
+    const stays = bars.map(bar => {
+      const { position, top } = getComputedStyle(bar), tall = bar.offsetHeight, on = position === 'sticky' && tall > 0;
+      if (on) end = Math.max(end, (parseFloat(top) || 0) + tall);
+      return on;
+    });
     const start = scroller.getBoundingClientRect().top + scroller.clientTop - scroller.scrollTop;
-    for (const part of parts) {
-      part.toggleAttribute('data-wh-veil', end > 0);
-      if (end > 0) part.style.setProperty('--wh-drop', Math.round(part.getBoundingClientRect().top - start - end) + 'px');
-    }
+    const tops = end > 0 ? parts.map(part => part.getBoundingClientRect().top) : [];
+    return () => {
+      bars.forEach((bar, i) => bar.toggleAttribute('data-wh-veils', stays[i]));
+      parts.forEach((part, i) => {
+        part.toggleAttribute('data-wh-veil', end > 0);
+        if (end > 0) part.style.setProperty('--wh-drop', Math.round(tops[i] - start - end) + 'px');
+      });
+    };
   }
+  function measure(key) { look(key)(); }
   function drop(key) {
     const { bars, parts } = veils.get(key);
     for (const part of parts) { part.removeAttribute('data-wh-veil'); part.style.removeProperty('--wh-drop'); spans.unobserve(part); }
     for (const bar of bars) { bar.removeAttribute('data-wh-veils'); spans.unobserve(bar); }
     veils.delete(key);
   }
-  const again = () => { for (const key of [...veils.keys()]) measure(key); };
-  const spans = new ResizeObserver(again), turns = new MutationObserver(again);
+  const again = () => { for (const mark of [...veils.keys()].map(look)) mark(); };
+  const spans = new ResizeObserver(unlessDragging(again)), turns = new MutationObserver(again);
   function veil(node) {
     const page = !node.matches('[data-cds-part="toolbar-ground"]');
     let first = page ? node : null, scroller = node.parentElement;
@@ -781,15 +996,6 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     const button = event.target;
     if (event.animationName === 'wh-shown' && button.matches('[data-chat-input-conversation]')) return settle(button);
     if (event.animationName === 'wh-shown' && button.matches(under)) return veil(button);
-    if (event.animationName !== 'wh-shown' || !button.matches(arrow)) return;
-    if (!arrows.has(button)) {
-      arrows.add(button);
-      seen.observe(button);
-      sizes.observe(button);
-      if (button.offsetParent) sizes.observe(button.offsetParent);
-      changes.observe(button, { attributes: true, attributeFilter: ['inert', 'data-yields', 'class'] });
-    }
-    moved();
   }
   document.addEventListener('animationstart', shown, true);
   const watched = new WeakSet();
@@ -808,27 +1014,30 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   if (portals) hosts.observe(portals, { childList: true });
   addEventListener('resize', moved);
   globalThis.whMenus = { stop() {
-    cancelAnimationFrame(frame);
-    changes.disconnect();
-    hosts.disconnect();
-    seen.disconnect();
-    sizes.disconnect();
     document.removeEventListener('animationstart', shown, true);
+    cancelAnimationFrame(frame);
+    clearTimeout(wait);
+    changes.disconnect();
+    sized.disconnect();
+    hosts.disconnect();
     removeEventListener('resize', moved);
-    for (const dock of [...docks.keys()]) leave(dock);
     for (const layer of [...layers.keys()]) release(layer);
     for (const menu of marked) menu.removeAttribute('data-wh-glass');
+    defs.remove();
+    drags.disconnect();
+    waiting.clear();
+    for (const dock of [...docks.keys()]) leave(dock);
     parts.disconnect();
     document.removeEventListener('scroll', rebare, true);
     gone = true;
     clearTimeout(settled);
-    clearTimeout(baring);
+    cancelIdleCallback(baring);
     for (const node of fills.keys()) node.removeAttribute('data-wh-fill');
     for (const line of lines) line.removeAttribute('data-wh-line');
+    for (const band of bands) band.removeAttribute('data-wh-band');
     for (const key of [...veils.keys()]) drop(key);
     spans.disconnect();
     turns.disconnect();
-    defs.remove();
     delete globalThis.whMenus;
   } };
   watch();
@@ -842,6 +1051,16 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   const scene = `(speed => {
   globalThis.whScene?.stop();
   if (!speed || !document.body) return;
+  // With Windows' Animation effects off, Clawd stays still: no acts, and he can't be
+  // dragged. Turning animations back on brings them back.
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  (function begin() {
+  if (motion.matches) {
+    const wake = () => { if (motion.matches) return; motion.removeEventListener('change', wake); delete globalThis.whScene; begin(); };
+    motion.addEventListener('change', wake);
+    globalThis.whScene = { told() {}, ahead() {}, stop() { motion.removeEventListener('change', wake); delete globalThis.whScene; } };
+    return;
+  }
   let end = null;
   // Each gets a turn before one comes back.
   const turns = { away: [], come: [] };
@@ -1521,12 +1740,13 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   document.documentElement.append(line);
   const blank = { text: '', gap: false, began: false, hit: false, busy: false, want: null };
   let ink = { ...blank }, stand = null, sheet = null, sound = null;
+  let pencil = null;
   function read() {
     const side = document.querySelector('.dframe-root:not([data-collapsed]) aside.dframe-sidebar'), body = side?.querySelector(':scope > .dframe-sidebar-body');
     const look = body && getComputedStyle(body, '::after');
     if (!look || look.content === 'none') return null;
     const b = body.getBoundingClientRect(), own = getComputedStyle(body), em = parseFloat(look.fontSize);
-    const pen = document.createElement('canvas').getContext('2d');
+    const pen = pencil ||= document.createElement('canvas').getContext('2d');
     pen.font = look.font;
     pen.letterSpacing = look.letterSpacing;
     const left = b.left + parseFloat(own.paddingLeft), top = b.top + parseFloat(own.paddingTop), start = left + parseFloat(look.paddingLeft);
@@ -1684,39 +1904,13 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     return showing();
   }
 
-  // The switch is pressed a while before the app has the other view open. The title
-  // does not wait for it, and goes back if nothing comes of the press.
-  let early = null, lapse = 0;
-  function ahead(code) {
-    clearTimeout(lapse);
-    const side = document.querySelector('.dframe-root:not([data-collapsed]) aside.dframe-sidebar');
-    if (code === null) {
-      if (early === null) return;
-      const held = side?.hasAttribute('data-code-list') === early;
-      early = null;
-      document.documentElement.removeAttribute('data-wh-ahead');
-      if (!held) end?.();
-      return seat();
-    }
-    if (!side || side.hasAttribute('data-code-list') === code) return;
-    early = code;
-    document.documentElement.setAttribute('data-wh-ahead', code ? 'code' : 'chat');
-    play(side, code ? 'come' : 'away');
-    lapse = setTimeout(ahead, 8000, null);
-  }
   const changed = new MutationObserver(records => {
     leave();
     const record = records.findLast(r => r.target.matches('aside.dframe-sidebar'));
     if (!record) return;
     const before = records.find(r => r.target === record.target).oldValue !== null, now = record.target.hasAttribute('data-code-list');
-    // Typed out already, so only the logo has to follow.
-    if (before !== now && early !== null) {
-      const right = early === now;
-      ahead(null);
-      if (right) return;
-    }
     if (before !== now && ink.want === now) { clearTimeout(ink.timer); ink.timer = setTimeout(quit, 90000 / speed); }
-    else if (before !== now) play(record.target, now ? 'come' : 'away');
+    else if (before !== now && !document.documentElement.hasAttribute('data-wh-slides')) play(record.target, now ? 'come' : 'away');
     seat();
   });
   // The sidebar can also go away, or change size, in the middle of it.
@@ -1727,8 +1921,9 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   const cut = () => { leave(); end?.(); quit(); seat(); };
   addEventListener('resize', cut);
   seat();
-  globalThis.whScene = { told, ahead, stop() {
-    ahead(null);
+  // Playing ahead of the app, from the press, stalled Clawd while the app opened the
+  // other view, so the scene only follows the switch; ahead is kept as a no-op.
+  globalThis.whScene = { told, ahead() {}, stop() {
     leave();
     for (const [name, hear] of hears) removeEventListener(name, hear, true);
     removeEventListener('blur', leave);
@@ -1741,6 +1936,12 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     line.remove();
     sizes.disconnect();
     grip.remove(); changed.disconnect(); moved.disconnect(); removeEventListener('resize', cut); delete globalThis.whScene; } };
+  // Animation effects turned off while he's out: he leaves at once.
+  const calm = () => { if (!motion.matches) return; motion.removeEventListener('change', calm); globalThis.whScene?.stop(); begin(); };
+  motion.addEventListener('change', calm);
+  const halt = globalThis.whScene.stop;
+  globalThis.whScene.stop = () => { motion.removeEventListener('change', calm); halt(); };
+  })();
 })`;
   const bars = `(mode => {
   globalThis.whBars?.stop();
@@ -1770,6 +1971,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     node.style.setProperty('--wh-bar-tall', tall);
     node.style.setProperty('--wh-bar-wide', wide);
   }
+  let passed = new WeakMap();
   function find(nodes) {
     const found = [];
     for (const node of nodes) {
@@ -1818,13 +2020,18 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
           document.documentElement.append(pill);
           pill.offsetWidth;
         }
-        pill.style.width = (axis === 'y' ? thick : at.length) + 'px';
-        pill.style.height = (axis === 'y' ? at.length : thick) + 'px';
-        pill.style.transform = 'translate(' + at.x + 'px,' + at.y + 'px)';
+        const look = (axis === 'y' ? thick : at.length) + '|' + (axis === 'y' ? at.length : thick) + '|' + at.x + '|' + at.y;
+        if (pill.dataset.look !== look) {
+          pill.dataset.look = look;
+          pill.style.width = (axis === 'y' ? thick : at.length) + 'px';
+          pill.style.height = (axis === 'y' ? at.length : thick) + 'px';
+          pill.style.transform = 'translate(' + at.x + 'px,' + at.y + 'px)';
+        }
         pill.toggleAttribute('data-held', drag?.node === node && drag.axis === axis);
         pill.setAttribute('data-on', '');
       }
-      if (on && !drawing) drawing = requestAnimationFrame(draw);
+      // Only a drag moves the pill without an event to say so.
+      if (on && drag?.node === node && !drawing) drawing = requestAnimationFrame(draw);
     }
   }
   const redraw = () => { if (hides && !drawing) drawing = requestAnimationFrame(draw); };
@@ -1860,7 +2067,12 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   const mouse = event => { if (swallow) { eat(event); if (event.type === 'click') swallow = false; } };
   function scrolled(event) {
     const node = event.target === document ? document.scrollingElement : event.target;
+    if (!(node instanceof HTMLElement)) return;
+    // One that was turned down isn't styled again on every scroll, unless it changed since.
+    const was = marked.has(node) ? null : node.className + '|' + (node.getAttribute('style') || '');
+    if (was !== null && passed.get(node) === was) return;
     find([node]);
+    if (!marked.has(node)) passed.set(node, was);
     const state = marked.get(node);
     if (!state) return;
     if (performance.now() > state.until) size(node, room(node));
@@ -1873,6 +2085,7 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       if (left > 0) return state.timer = setTimeout(rest, left);
       state.timer = 0;
       node.removeAttribute('data-wh-bar-used');
+      redraw();
     }, 850);
   }
   function near(node) {
@@ -1882,14 +2095,21 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
     node?.setAttribute('data-wh-bar-near', '');
     redraw();
   }
+  // Pointer moves come faster than frames. Only the last one in each frame is looked at.
+  let aim = null, aiming = 0;
   function pointed(event) {
+    aim = event;
+    if (!aiming) aiming = requestAnimationFrame(() => { aiming = 0; point(aim); });
+  }
+  function point(event) {
     if (event.buttons || drag) return;
     let node = event.target instanceof Element ? event.target.closest('[data-wh-bar]') : null;
     for (; node; node = node.parentElement?.closest('[data-wh-bar]')) {
       const state = marked.get(node);
       if (!state) continue;
       const b = node.getBoundingClientRect(), reach = state.width + 8;
-      const side = getComputedStyle(node).direction === 'rtl' ? event.clientX - b.left : b.right - event.clientX;
+      state.rtl ??= getComputedStyle(node).direction === 'rtl';
+      const side = state.rtl ? event.clientX - b.left : b.right - event.clientX;
       if (side <= reach && node.scrollHeight > node.clientHeight ||
         b.bottom - event.clientY <= reach && node.scrollWidth > node.clientWidth) break;
     }
@@ -1905,12 +2125,14 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
       for (const node of root.querySelectorAll(likely)) nodes.add(node);
     }
     fresh.clear();
+    passed = new WeakMap();
     find(nodes);
     for (const node of marked.keys()) if (!node.isConnected) forget(node);
   }
   const added = new MutationObserver(records => {
     for (const { addedNodes } of records) for (const node of addedNodes) if (node instanceof HTMLElement) fresh.add(node);
-    if (fresh.size && !frame) frame = requestAnimationFrame(scan);
+    // Looking at new parts reads their style, so it waits for idle time, not the next frame.
+    if (fresh.size && !frame) frame = requestIdleCallback(scan, { timeout: 250 });
   });
   added.observe(document.body, { childList: true, subtree: true });
   const holds = [['pointerdown', grabbed], ['pointermove', dragged], ['pointerup', dropped], ['pointercancel', dropped],
@@ -1923,9 +2145,10 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
   }
   globalThis.whBars = { stop() {
     added.disconnect();
-    cancelAnimationFrame(frame);
+    cancelIdleCallback(frame);
     document.removeEventListener('scroll', scrolled, true);
     document.removeEventListener('pointermove', pointed, true);
+    cancelAnimationFrame(aiming);
     document.documentElement.removeEventListener('pointerleave', left);
     for (const [name, hear] of holds) removeEventListener(name, hear, true);
     cancelAnimationFrame(drawing);
@@ -1971,26 +2194,43 @@ ${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([a
 @media (prefers-reduced-motion: reduce) { [data-wh-bar], [data-wh-pill] { transition: none; } }
 }`;
   const calm = 'html[data-dframe]:not([data-cds-contrast="more"])';
+  // Permission and approval prompts, in each form Claude draws them. Rules that could
+  // reach one leave it alone.
+  const approval = ':is([data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card)';
   // Menus, and the popups that open beside them, such as usage and context.
-  const popup = ':is(.bg-surface-popover.shadow-panel:has(.cds-menu-scroller), :is([data-cds="Popover"], [data-surface="popover"]).shadow-panel:not(.dframe-root *))';
-  const menu = `${calm} ${popup}:not(.cds-dialog-card, :has([data-approval-prompt]), [data-approval-prompt] *)`;
+  const popup = ':is(.bg-surface-popover.shadow-panel:has(.cds-menu-scroller), :is([data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"]).shadow-panel:not(.dframe-root *))';
+  const menu = `${calm} ${popup}:not(.cds-dialog-card, :has(${approval}), ${approval} *)`;
   // On dark glass, a wide soft shadow has too few shades to fade through, and shows as rings.
-  const menus = (opacity, size, see) => `@media not (forced-colors: active) {
+  const menus = (opacity, size, see) => {
+    const lift = `0 0 0 1px ${edgeLine}, ${see ? '0 1px 3px light-dark(#1414130f, #0004), 0 12px 32px light-dark(#14141324, transparent)' : '0 2px 6px light-dark(#1414130a, #0003), 0 12px 32px light-dark(#14141324, #0006)'} !important`;
+    return `@media not (forced-colors: active) {
 ${menu} {
-  --cds-surface-popover: light-dark(#fdfcf9, #2a2927);
-  --cds-text-primary: light-dark(#30302e, #e8e6dc);
+  --cds-surface-popover: ${paperTone};
+  --cds-text-primary: ${inkTone};
   --cds-text-secondary: light-dark(#5e5d59, #b0aea5);
   --cds-fill-ghost-selected: light-dark(#1414130f, #faf9f517);
   --cds-border-line-muted: light-dark(#1f1e1d14, #faf9f50d);
   background-color: var(--cds-surface-popover);
   border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--wh-edge, light-dark(#1414131a, #faf9f51f)), ${see ? '0 1px 3px light-dark(#1414130f, #0004), 0 12px 32px light-dark(#14141324, transparent)' : '0 2px 6px light-dark(#1414130a, #0003), 0 12px 32px light-dark(#14141324, #0006)'} !important;
+  box-shadow: ${lift};
 }
 /* Some have an arrow, with a shadow and an outline that glass would show. */
 ${menu}[data-cds="Popover"] { background-image: none !important; }
 ${calm} .cds-popup-arrow-shadow { filter: none !important; }
 ${menu}[data-cds="Popover"] > .contents { display: none !important; }
-${menu}[data-wh-glass] { background-color: color-mix(in srgb, var(--cds-surface-popover) ${opacity}%, transparent); }
+/* A menu is solid until the blur under it is in place, then glass. A hover card
+   waits until it has stayed open a moment, then fades to glass. */
+${see ? `${menu}[data-cds="PreviewCard"] { transition: background-color 0.2s ease-out; }
+${menu}[data-wh-glass] { background-color: color-mix(in srgb, var(--cds-surface-popover) ${opacity}%, transparent); }` : ''}
+/* The session panel, when it floats over the conversation, looks like a menu. */
+${calm} [data-session-rail-flat="raised"] {
+  --cds-surface-popover: ${paperTone};
+  background-color: var(--cds-surface-popover);
+  border-color: transparent;
+  border-radius: 14px;
+  box-shadow: ${lift};
+}
+/* It sits over the conversation and nothing blurs what is behind it, so it is solid. */
 ${menu} .cds-menu-row {
   --cds-icon: calc(17px * var(--cds-rem-scale, 1));
   --cds-font-size-body: calc(${size}px * var(--cds-rem-scale, 1));
@@ -2002,6 +2242,7 @@ ${menu} .cds-menu-row {
 ${menu} .cds-menu-row:not(.cds-menu-row-danger, [data-highlighted]) [data-cds="Icon"]:not([style*="color"]) { color: var(--cds-text-secondary); }
 ${menu} [data-cds-part="menu-group-label"] { letter-spacing: 0.01em; }
 }`;
+  };
   // The message box. It fills in while you type, in place of an outline.
   const composer = s => {
     const box = `${calm} [data-cds-part="composer-card"]:not([data-approval-prompt] *)`;
@@ -2016,11 +2257,14 @@ ${box} {
   ${clear ? '--cds-scroll-fade-strip-color: transparent;' : ''}
 }
 ${box}:has([data-cds="ChatComposerEditor"]:focus-within, [data-static-composer-kept]:focus) {
-  background-color: ${clear ? `color-mix(in srgb, ${solid} ${Math.max(s.box, 94)}%, transparent)` : solid} !important;
+  box-shadow: 0 0 0 1.5px #d97757, 0 0 0 5px #d9775726, 0 8px 28px light-dark(#1f1e1d17, ${s.see ? 'transparent' : '#0004'}) !important;
+  /* While you type, only a touch more solid than at rest, in the page's warmer tone
+     rather than white. The clay ring shows focus. */
+  background-color: ${clear ? `color-mix(in srgb, color-mix(in srgb, ${solid} 50%, var(--cds-surface-1)) ${Math.min(100, s.box + 5)}%, transparent)` : `color-mix(in srgb, ${solid} 70%, var(--cds-surface-1))`} !important;
 }
 /* The labels beside it, such as the folder's, and the title's are easier to read at rest. */
 ${calm} :is([data-cds="ChatComposer"], [data-code-composer-column], .epitaxy-titlebar, .dframe-chrome-title-slot):not([data-approval-prompt] *, :has([data-approval-prompt])) {
-  --cds-text-secondary: light-dark(#30302e, #e8e6dc) !important;
+  --cds-text-secondary: ${inkTone} !important;
   --cds-text-muted: light-dark(#3d3d3a, #d1cfc5) !important;
 }
 }`;
@@ -2033,7 +2277,7 @@ ${s.warm ? `${calm} [data-cds="UserMessage"]:not([class*="bubble-hue"], [class*=
 }` : ''}`;
   // No outlines. Claude draws those of real text fields another way, so they
   // stay, as do the ones that mark a selected item or a question to answer.
-  const asks = '[data-approval-prompt], [data-approval-prompt] *, [data-approval-card-root] *, [data-ask-user-question] *, :has([data-approval-prompt])';
+  const asks = `${approval}, ${approval} *, [data-ask-user-question] *, :has(${approval})`;
   const bare = `@media not (forced-colors: active) {
 ${calm} :is(.bg-surface-popover.shadow-panel, .cds-dialog-card):not(${asks}) { --wh-edge: light-dark(transparent, #faf9f512); }
 ${calm} .shadow-card-ring:not(${asks}, input, textarea, [contenteditable], .absolute, [data-cds="UserMessage"] *, [class*="--cds-ring-color"],
@@ -2075,9 +2319,9 @@ ${calm} .epitaxy-root :is(.epitaxy-fence, .epitaxy-diff):not(${asks}) { backgrou
 @keyframes wh-shown { from { --wh-shown: 0; } to { --wh-shown: 1; } }
 @media not (forced-colors: active) {
 ${calm} [data-wh-under] { filter: var(--wh-under); }
-${calm} [data-jump-to-latest]:not([inert]) { animation: wh-shown 1ms !important; }
-${calm} [data-jump-to-latest][data-wh-glass] {
-  background-color: light-dark(#fdfcf973, #2a292773);
+/* Solid: Chat's button sits inside what scrolls, so it can't blur that. */
+${calm} [data-jump-to-latest] {
+  background-color: ${paperTone};
   backdrop-filter: none;
 }
 /* Side-by-side panes: the line between them has the solid page color under it. */
@@ -2086,8 +2330,6 @@ ${calm} .dframe-root :is(.dframe-pane-col, [data-tiles-viewport]) {
   --cds-border-line: light-dark(#1f1e1d12, #faf9f50d);
 }
 ${calm} .dframe-root:not([data-engine-glass]) .dframe-pane-col::before { background: transparent; }
-/* Chat's button sits inside what scrolls, so it can't blur that. Show less through it. */
-${calm} [data-chat-input-container] [data-jump-to-latest]:not([data-yields]) { background-color: light-dark(#fdfcf9eb, #2a2927eb); }
 /* The switcher's track stays as it is. Only the bubble that slides lets the
    glass through. Its color is a variable, whichever way the app draws it. */
 ${calm} :is([data-chrome-switcher], .df-app-switch, [data-compact-mode-switcher], .dframe-sidebar [data-cds="SegmentedControl"]),
@@ -2098,25 +2340,62 @@ ${calm} :is([data-chrome-switcher], .df-app-switch, [data-compact-mode-switcher]
   // Dialogs open beside the layout, not in it, so blur the layout itself. The
   // app keeps some closed dialogs ready, with a backdrop that is see-through.
   const behind = '.cds-dialog-backdrop:not([data-closed], [data-ending-style], .opacity-0)';
-  const dialogs = (blur, opacity) => `@media not (forced-colors: active) {
-${calm} .dframe-root:not(:has(.cds-dialog-card)) { transition: filter 0.2s ease-out; }
+  // The search window, and others that draw a box of their own.
+  const search = `${calm} :is([data-command-palette] > .bg-surface-popover, .bg-surface-popover.shadow-2xl):not(.dframe-root *, :has([data-approval-prompt]), [data-approval-prompt] *)`;
+  const dialogs = (blur, opacity) => {
+    const sheet = `background-color: color-mix(in srgb, ${sheetTone} ${opacity}%, transparent) !important;
+  --cds-border-line: light-dark(#1f1e1d14, #faf9f512);
+  --cds-border-line-muted: light-dark(#1f1e1d0d, #faf9f50b);`;
+    return `@media not (forced-colors: active) {
+${search} {
+  background-color: color-mix(in srgb, ${paperTone} ${opacity}%, transparent);
+  border-color: ${edgeLine};
+  box-shadow: 0 4px 12px light-dark(#1414130f, #0003), 0 24px 64px light-dark(#1414132e, #0008) !important;
+}
+${search} .bg-surface-popover:not(input, textarea, .sticky, .absolute, .rounded-full) { background-color: transparent; }
+/* Parts that stay put while the rest scrolls, such as the Upload tab, frost what passes under them. */
+:is(${search}, ${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has([data-approval-prompt]))) .sticky.bg-surface-popover:not(button, input, textarea, .rounded-full) {
+  background-color: transparent;
+  backdrop-filter: blur(12px);
+}
+/* The blur waits a moment for the dialog to be built, so the fade doesn't stall. */
+${calm} .dframe-root:not(:has(.cds-dialog-card)) { transition: filter 0.24s cubic-bezier(0.3, 0, 0.2, 1); }
+${calm}:has(${behind}) .dframe-root:not(:has(.cds-dialog-card)) { transition-delay: 50ms; }
 ${calm}:has(${behind}) .dframe-root:not(:has(.cds-dialog-card)) { filter: blur(${blur}px) !important; }
 ${calm} .cds-dialog-backdrop, ${calm} .cds-dialog::after { background-color: transparent !important; }
 ${calm} .cds-dialog-backdrop { backdrop-filter: none !important; }
 ${calm} .cds-dialog-card[data-nested-dialog-open] { filter: blur(${blur / 2}px) !important; }
-${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has([data-approval-prompt])) {
-  background-color: color-mix(in srgb, var(--cds-surface-popover) ${opacity}%, transparent);
+/* Dialogs such as Settings: warm paper in light mode and charcoal in dark, see-through,
+   with softer lines between sections. */
+${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) {
+  ${sheet}
 }
-/* Solid sections inside, such as the list and details of MCP servers. */
-${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has([data-approval-prompt])) :is(.bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-3, .bg-surface-panel, .bg-page, .bg-ground, [data-cds="Card"], [data-cds="Panel"]):not(
-  button, input, textarea, select, [role="switch"] *, [role="radio"], .sticky, .sticky *, .rounded-full, [data-cds-part="page-header-ground"]) {
+/* Claude's newer dialogs, such as Settings: the dialog itself is the paper, and its
+   content panel, which paints plain white over most of it, is cleared. */
+${calm} .cds-dialog[data-cds="Dialog"]:not([data-cds-mobile-sheet], :has(${approval})) {
+  ${sheet}
+}
+${calm} .cds-dialog[data-cds="Dialog"]:not([data-cds-mobile-sheet], :has(${approval})) [data-perf-region]:is(.bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-popover) {
+  background-color: transparent !important;
+}
+/* Panels inside that paint the solid popover color over the whole card. */
+${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) .bg-surface-popover:not(
+  button, input, textarea, select, [role="switch"] *, [role="radio"], .sticky, .sticky *, .rounded-full, .shadow-panel, [data-approval-prompt] *) {
+  background-color: transparent !important;
+}
+/* Solid sections inside the older dialogs, such as the list and details of MCP
+   servers: a faint tint, so groups stay distinct. Newer dialogs, such as Settings, are
+   handled by the page script, by how their sections look rather than their names. */
+${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) :is(.bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-3, .bg-surface-panel, .bg-page, .bg-ground, [data-cds="Card"], [data-cds="Panel"]):not(
+  button, input, textarea, select, [role="switch"] *, [role="radio"], .sticky, .sticky *, .rounded-full, [data-cds-part="page-header-ground"], [data-perf-region]) {
   background-color: light-dark(#fffefb${opacity < 100 ? '59' : ''}, #faf9f5${opacity < 100 ? '0a' : '0d'}) !important;
 }
-${calm} .cds-dialog-card:not([data-cds-mobile-sheet]) {
-  box-shadow: 0 0 0 1px var(--wh-edge, light-dark(#1414131a, #faf9f51f)), 0 4px 12px light-dark(#1414130f, #0003), 0 24px 64px light-dark(#1414132e, #0008) !important;
+${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) {
+  box-shadow: 0 0 0 1px ${edgeLine}, 0 4px 12px light-dark(#1414130f, #0003), 0 24px 64px light-dark(#1414132e, #0008) !important;
 }
 }
 @media (prefers-reduced-motion: reduce) { ${calm} .dframe-root { transition: none !important; } }`;
+  };
   // Layout and type.
   const name = 'html[data-dframe] .dframe-root .dframe-sidebar > .dframe-sidebar-body';
   const coding = ':is(html[data-dframe]:not([data-wh-ahead="chat"]) .dframe-root .dframe-sidebar[data-code-list], ' +
@@ -2146,6 +2425,13 @@ ${calm} .cds-dialog-card:not([data-cds-mobile-sheet]) {
       return `${n} ${time(length)} cubic-bezier(${ease.map(v => +v.toFixed(3))}) ${time(start)}`;
     }).join(', ') || 'none';
     const text = ['--wh-typed', '--wh-sweep'], logo = ['clip-path', 'background-size'];
+    // The message box's paper at its own opacity, as one color for surfaces that take it.
+    const alpha = Math.round(s.box * 2.55).toString(16).padStart(2, '0');
+    const boxPaper = `light-dark(#fdfcf9${alpha}, #2a2927${alpha})`;
+    // Replies, in Chat and in Code; the open chat's title, and the parts of it that are text.
+    const replyIn = 'html[data-dframe] :is([data-epitaxy-transcript-region], [data-claude-chat-column])';
+    const titleAll = ':is([data-testid="session-title-split"], [data-title-lead], [data-title-rename], [data-chat-header] .shell-title-start h2)';
+    const titleText = ':is([data-testid="session-title-split"], [data-title-lead], [data-chat-header] .shell-title-start h2)';
     return `
 ${s.sans ? `/* Claude's "system" font choice swaps its own typeface for Segoe UI. */
 html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]),
@@ -2156,11 +2442,7 @@ html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) .cds-root {
 html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) :is(body, .dframe-root, .dframe-header, .epitaxy-titlebar) {
   font-family: var(--cds-font-sans);
 }
-/* Claude's "Response font" can be serif. Keep that to Chat: Code reads better in sans. */
-html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) [data-epitaxy-transcript-region],
-html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) [data-epitaxy-transcript-region] * {
-  --font-claude-response: var(--cds-font-sans) !important;
-}` : ''}
+/* Claude's "Response font" applies in Code as in Chat: the mod no longer overrides it. */` : ''}
 ${s.side ? `html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) .dframe-sidebar {
   --cds-font-sans: "anthropic-serif", var(--cds-font-voice) !important;
   --cds-font-sans-display: var(--cds-font-sans) !important;
@@ -2185,15 +2467,110 @@ ${s.warm ? `html[data-dframe] .dframe-root {
 html[data-dframe] .dframe-root :is(.dframe-sidebar, main.dframe-content) {
   --df-web-sidebar-bg: var(--cds-surface-0) !important;
 }
-html[data-dframe]:not([data-cds-contrast="more"]) .cds-dialog-card { --cds-surface-popover: light-dark(#fdfcf9, #2a2927); }` : ''}
-/* The open chat's title. Its icons are a font too, so they keep their own weight. */
-html[data-dframe] :is([data-testid="session-title-split"], [data-title-lead], [data-title-rename]),
-html[data-dframe] :is([data-testid="session-title-split"], [data-title-lead]) :not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *) {
-  font-size: calc(var(--cds-font-size-body) + 2px) !important;
-  font-weight: 700 !important;
-  font-variation-settings: "wght" 700 !important;
+html[data-dframe]:not([data-cds-contrast="more"]) .cds-dialog-card { --cds-surface-popover: ${paperTone}; }
+/* Dark mode text: soft warm ivory in place of near-white, which glares. */
+html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) :is([data-epitaxy-transcript-region], [data-claude-chat-column]) {
+  --cds-text-primary: #e5e3da;
+  --cds-text-secondary: #b0aea5;
+}` : ''}
+/* Tables in replies keep Claude's own lines, with no frame of ours, and get a tinted
+   header and faint stripes. The outer cells get a little room, so text isn't flush
+   against a tint. Inline code is tinted clay. */
+${replyIn} table:not([data-approval-prompt] *) {
+  /* Rounded corners on the tinted header and stripes. No outline is drawn. */
+  border-collapse: separate !important;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
 }
-html[data-dframe] :is([data-testid="session-title-split"], [data-title-lead]) [data-cds="Icon"] {
+${replyIn} table:not([data-approval-prompt] *) :is(th, td):first-child { padding-inline-start: 0.6em; }
+${replyIn} table:not([data-approval-prompt] *) :is(th, td):last-child { padding-inline-end: 0.6em; }
+${replyIn} table:not([data-approval-prompt] *) th {
+  /* A faint warm shade, so over glass it reads as a header without a bright band. */
+  background: light-dark(#7a5a3a12, #faf9f50f) !important;
+}
+${replyIn} table:not([data-approval-prompt] *) tbody tr:nth-child(odd) td {
+  background: light-dark(#14141305, #faf9f505);
+}
+${replyIn} :not(pre) > code:not([data-approval-prompt] *) {
+  background: light-dark(#d9775726, #d9775733) !important;
+  color: light-dark(#8f3d20, #f4c3ae) !important;
+}
+${s.see ? `/* While a question waits, Claude shows its card in place of the message box. The solid
+   strip behind that area then comes back, so it is cleared here too. The card stays solid. */
+html[data-dframe] main.dframe-content:has([data-cds="AskUserQuestion"], [data-ask-user-question]),
+html[data-dframe] main.dframe-content:has([data-cds="AskUserQuestion"], [data-ask-user-question]) *:not([data-cds="AskUserQuestion"], [data-cds="AskUserQuestion"] *, [data-ask-user-question], [data-ask-user-question] *, [data-approval-prompt], [data-approval-prompt] *) {
+  --cds-scroll-fade-strip-color: transparent !important;
+}` : ''}
+${s.see && s.box < 100 ? `/* The question card that takes the message box's place is as see-through as the
+   message box. No blur is drawn: what's behind is the window's own glass. */
+/* Claude puts that card inside the same container as permission prompts. Only the
+   card's own surface, named by Claude's question marker, gets the paper; the
+   container, its controls, outline and behavior are left as they are, and so is
+   every permission prompt. */
+html[data-dframe] [data-approval-prompt] [data-cds="AskUserQuestion"][data-ask-user-input-banner]:not(:has([data-approval-prompt], [data-approval-card-root])) {
+  background-color: color-mix(in srgb, ${askTone} ${s.box}%, transparent) !important;
+}
+html[data-dframe] :is([data-cds="AskUserQuestion"], [data-ask-user-question]):not(:has([data-approval-prompt]), [data-approval-prompt] *, [data-cds="AskUserQuestion"] *, [data-ask-user-question] *) {
+  background-color: color-mix(in srgb, ${askTone} ${s.box}%, transparent) !important;
+  --cds-surface-popover: transparent;
+  --cds-surface-1: transparent;
+  --cds-page-bg: transparent;
+  --cds-ground: transparent;
+}
+html[data-dframe] :is([data-cds="AskUserQuestion"], [data-ask-user-question]):not(:has([data-approval-prompt]), [data-approval-prompt] *) :is(.bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-popover, .bg-white):not(button, input, textarea, .rounded-full) {
+  background-color: transparent !important;
+}` : ''}
+${s.see ? `/* Layers the page script found painting a dialog or question card solid. */
+html[data-dframe] [data-wh-veil="dialog"]:not([data-approval-prompt], [data-approval-prompt] *) {
+  background-color: color-mix(in srgb, ${sheetTone} ${s.dialog ? s.dialogOpacity : 100}%, transparent) !important;
+}
+html[data-dframe] [data-wh-veil="ask"]:not([data-approval-prompt], [data-approval-prompt] *) {
+  background-color: color-mix(in srgb, ${askTone} ${s.box}%, transparent) !important;
+}
+html[data-dframe] [data-wh-pin]:not([data-approval-prompt], [data-approval-prompt] *) {
+  ${(s.dialog ? s.dialogOpacity : 100) < 100 ? `background-color: transparent !important;
+  backdrop-filter: blur(14px) !important;` : `background-color: ${sheetTone} !important;`}
+}
+html[data-dframe] [data-wh-tint]:not([data-approval-prompt], [data-approval-prompt] *) {
+  /* Over glass, a faint light wash. Over solid paper that would look pale and cool, so
+     a faint warm shade sets the section apart instead. */
+  background-color: ${(s.dialog ? s.dialogOpacity : 100) < 100 ? 'light-dark(#fffefb59, #faf9f50a)' : 'light-dark(#7a5a3a0a, #faf9f50a)'} !important;
+}
+html[data-dframe] [data-wh-clear]:not([data-approval-prompt], [data-approval-prompt] *) {
+  background-color: transparent !important;
+  background-image: none !important;
+}` : ''}
+/* Claude's notices at the top of a page, in Chat and in Code, such as one asking to
+   approve it on this computer: the message box's warm color, just as see-through as the box at rest.
+   Its text, icon and buttons keep their look. */
+html[data-dframe] [data-cds="Banner"]:is(.dframe-content-banner *, [data-epitaxy-behind-title-bar] *):not([data-approval-prompt], [data-approval-prompt] *, [data-epitaxy-transcript-region] *) {
+  background-color: ${s.box < 100 ? `color-mix(in srgb, var(--cds-surface-popover) ${s.box}%, transparent)` : 'var(--cds-surface-popover)'} !important;
+}
+${s.shimmer ? '' : `/* No light sweeping across status text: the text stays still, as with reduced motion. */
+html[data-dframe] [data-cds-shimmer-clone] { display: none !important; }
+html[data-dframe] [data-words="hidden-where-shimmer-moves"] { opacity: 1 !important; pointer-events: auto !important; }
+html[data-dframe] .cds-shimmer-text { animation: none !important; }`}
+/* Bold in replies reads as bold again. */
+${replyIn} :is(strong, b):not([data-approval-prompt] *) {
+  font-weight: 600;
+  font-variation-settings: "wght" 600;
+}
+/* The open chat's title, in Anthropic Serif: Code's, and Chat's heading at the start
+   of its header. Its icons are a font too, so they keep their own font and weight.
+   Accessibility fonts chosen in Claude stay as they are. */
+html[data-dframe] ${titleAll},
+html[data-dframe] ${titleText} :not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *, .sr-only) {
+  font-size: calc(var(--cds-font-size-body) + 3px) !important;
+  font-weight: 600 !important;
+  font-variation-settings: "wght" 600 !important;
+}
+html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) ${titleAll},
+html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) ${titleText} :not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *, .sr-only) {
+  font-family: "anthropic-serif", var(--cds-font-voice) !important;
+  letter-spacing: 0 !important;
+}
+html[data-dframe] ${titleText} [data-cds="Icon"] {
   font-weight: 433;
   font-variation-settings: normal;
 }
@@ -2202,8 +2579,77 @@ ${composer(s)}
 ${bubbles(s)}
 ${s.bare ? bare : ''}
 ${s.fine ? fine(s.text) : ''}
+${chosen}
+${s.see ? `/* With Transparency, the open chat's clay highlight lets the glass through too. */
+${picked} { --df-selected: color-mix(in srgb, #d97757 75%, transparent); }
+` : ''}${s.see && s.sidebar < 100 ? `/* Dark mode over a light desktop: a soft shadow under the sidebar's light text
+   keeps it readable without darkening the glass. */
+html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root:not([data-phone-sheet]) .dframe-sidebar {
+  text-shadow: 0 0 2px rgb(0 0 0 / 0.7), 0 0 10px rgb(0 0 0 / 0.5);
+}
+html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root:not([data-phone-sheet]) .dframe-sidebar .dframe-sidebar-body {
+  --cds-text-primary: #f0eee6;
+  --cds-text-secondary: #cbc9c0;
+}
+html[data-dframe] .dframe-sidebar :is([data-row][data-selected], .sb-row:is([aria-current], [data-chosen="true"])) { text-shadow: none; }` : ''}
 ${s.bars ? barred : ''}
 ${s.menus ? menus(s.menuOpacity, s.popup ? 14.5 : 13.5, s.see) : ''}
+/* The search field in Settings and other dialogs: see-through like the message box.
+   Whichever of Claude's surface colors paints it becomes see-through, at the message
+   box's opacity. */
+${s.see && s.box < 100 ? `html[data-dframe] :is(.cds-dialog-card, [role="dialog"]) :is(:has(> :is(input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i])), input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i]):not([data-approval-prompt] *) {
+  --cds-surface-0: ${boxPaper}; --cds-surface-1: ${boxPaper}; --cds-surface-2: ${boxPaper}; --cds-surface-3: ${boxPaper};
+  --cds-surface-popover: ${boxPaper}; --cds-surface-panel: ${boxPaper};
+}` : ''}
+/* Plan usage in the empty title bar, left of the window's buttons. Point at it for the
+   reset time, or click it for Claude's own usage card, shown just under it. The rest
+   of the bar still drags the window. */
+html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]) {
+  transform: translate(calc(var(--wh-usage-r, 100vw) - 100%), var(--wh-usage-y, 36px)) !important;
+}
+[data-wh-usage] {
+  position: fixed; z-index: 30;
+  -webkit-app-region: no-drag; app-region: no-drag; cursor: pointer;
+  top: calc((env(titlebar-area-height, 36px) - 22px) / 2);
+  right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px);
+  /* A row, so the dot sits in the middle of the chip's height whatever the font. */
+  display: flex; align-items: center; white-space: nowrap; box-sizing: border-box;
+  height: 22px; padding: 0 9px; border-radius: 11px;
+  font: 550 12px/22px var(--cds-font-sans, system-ui); font-variant-numeric: tabular-nums;
+  color: ${inkTone};
+  background: ${s.see ? `color-mix(in srgb, var(--cds-surface-popover, ${paperTone}) ${s.box}%, transparent)` : `var(--cds-surface-popover, ${paperTone})`};
+  box-shadow: inset 0 0 0 1px light-dark(#1414131f, #faf9f524);
+}
+/* A dot before the words, in the color of how much is used: green up to 30%, turning
+   yellow by 75%, and red when it's all used. */
+[data-wh-usage]::before {
+  content: ""; flex: none;
+  width: 8px; height: 8px; margin-right: 6px; border-radius: 50%;
+  background: var(--wh-level, #3f9a5c);
+  box-shadow: inset 0 0 0 0.5px light-dark(#14141333, #00000040);
+}
+/* Sidebar rows: Chat's are as tall as Code's, and shorter with Compact mode. Both grow
+   with the sidebar text size. Claude sizes Code's rows from --df-row-h and Chat's on
+   its own, so both are set. Rows that wrap to two lines only get a minimum. */
+${side}, ${side} .dframe-sidebar-body { --df-row-h: ${s.compact ? Math.max(26, s.text * 2 - 4) : Math.max(30, s.text * 2)}px !important; }
+${side} .sb-row[data-row]:not(.sb-head, [data-wraps], [data-described]) { height: var(--df-row-h) !important; min-height: 0 !important; }
+${side} .sb-row[data-row]:is([data-wraps], [data-described]) { min-height: var(--df-row-h) !important; }
+${side} li.sb-row:not(.sb-row-own) > a:is(*, #wh) { line-height: calc(var(--df-row-h) - 2px) !important; padding-block: 1px !important; }
+${s.compact ? `/* Compact mode: a little less room above each group heading. */
+html[data-dframe] .dframe-root:not([data-phone-sheet]) .dframe-sidebar[data-code-list] [data-sidebar-group-label] { margin-top: 14px !important; }
+html[data-dframe] .dframe-root:not([data-phone-sheet]) .dframe-sidebar:not([data-code-list]) [data-sidebar-group-label] { margin-top: 0 !important; }
+` : ''}
+${s.compact ? `/* Compact menus: shorter rows and smaller gaps, the same everywhere a menu appears. */
+${calm} :is(${popup}, [data-session-rail-flat="raised"]):not(.cds-dialog-card, :has(${approval}), ${approval} *) {
+  --cds-h-control: calc(1.5rem * var(--cds-rem-scale, 1));
+  --cds-gap-xs: calc(0.3125rem * var(--cds-rem-scale, 1));
+  --cds-gap-sm: calc(0.5rem * var(--cds-rem-scale, 1));
+  --cds-gap-md: calc(0.625rem * var(--cds-rem-scale, 1));
+}
+${menu} .cds-menu-row { --_row-pad: calc(2.5px * var(--cds-rem-scale, 1)) !important; }
+${menu} .cds-menu-scroller { padding: calc(4px * var(--cds-rem-scale, 1)); }
+${menu} [data-cds-part="menu-group-label"] { padding-block: 3px 1px; }
+${menu} :is([role="separator"], .cds-menu-separator) { margin-block: 3px; }` : ''}
 ${s.dialog ? dialogs(s.dialog, s.dialogOpacity) : ''}
 ${s.see ? glass : 'html[data-dframe] body { background: light-dark(#f0eee6, #1a1918) !important; }'}
 ${s.title ? `/* The app's name, above the sidebar's own controls. The first layer is the
@@ -2263,9 +2709,12 @@ ${coding}::after {
   transition: ${play(text)};
 }
 ${[1.25, 1.5, 1.75, 2, 2.5, 3].map(n => `@media (min-resolution: ${n - 0.01}dppx) { ${name}::after { --wh-dot: ${1 / n}px; } }`).join('\n')}
-/* It only moves when the tab changes, not when the sidebar comes back. */
+/* It only moves when the tab changes, not when the sidebar comes back. While the
+   hidden sidebar is shown on hover, Claude stacks its own layers inside it, and a
+   later one can cover the title and logo, so they sit above them. */
 html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before,
-html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::after { transition: none !important; }
+html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::after { transition: none !important; z-index: 3; }
+html[data-dframe] .dframe-root[data-collapsed] .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before { position: relative; }
 ${morphs ? `/* Leaving the Code tab: Clawd walks past "Claude" and pushes "Code" away. */
 html[data-wh-away] .dframe-root .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::before { opacity: 0; transition: none !important; }
 /* Part of the strip that moves the window covers the title. A handle over Clawd
@@ -2301,7 +2750,16 @@ html[data-wh-acting] .dframe-root .dframe-sidebar > .dframe-sidebar-body:is(*, #
 [data-wh-stage] > i > b { display: block; width: 100%; height: 100%; background: #d97757; clip-path: ${burst}; }` : ''}
 @media (prefers-reduced-motion: reduce) {
   ${name}::before, ${name}::after { transition: none !important; }
-}` : ''}
+}
+${s.slide ? `/* The quick slide: "Code" isn't typed. A copy slides while the title waits hidden. */
+${name}::after, ${coding}::after { transition: none !important; }
+html[data-dframe][data-wh-sliding] .dframe-root .dframe-sidebar > .dframe-sidebar-body:is(*, #wh)::after { opacity: 0 !important; }
+[data-wh-slide] { position: fixed; z-index: 40; pointer-events: none; white-space: pre; margin: 0; }
+[data-wh-slide] > span { display: inline-block; white-space: pre; }
+${morphs ? `/* Clawd takes shape while "Code" slides, eyes open from the start. Going back, he
+   closes them first. */
+${name}::before { transition: background-size ${time(0.04)} linear, clip-path ${time(0.22)} cubic-bezier(0.4, 0, 0.2, 1); }
+${coding}::before { transition: clip-path ${time(0.22)} cubic-bezier(0.4, 0, 0.2, 1), background-size 0s; }` : ''}` : ''}` : ''}
 ${s.panel ? `
 /* The panel is drawn behind the content, which is clipped to the same shape. */
 ${floating} > main.dframe-content {
@@ -2452,8 +2910,11 @@ ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-page-part > * { grid-row: 2
 ${strip}${paged}:not([data-panes-to-top]) > main.dframe-content { --wh-inner: 0px; padding-top: calc(var(--df-chrome-bar-height) + var(--wh-row)) !important; }
 /* Here the content starts at the panel's corner. With solid colors it would cover the curve. */
 ${strip}[data-panes-to-top] > main.dframe-content { --wh-inner: ${s.see ? '0px' : 'var(--wh-round)'}; padding-top: var(--df-chrome-bar-height) !important; }
-/* No window buttons in that row, so nothing to leave room for. */
-${strip} main [style*="--strip-end-reserve"] { --strip-end-reserve: 0px !important; }
+/* Claude's room for the window buttons at the end of a panel's header goes while the
+   header is a row below them, as a page script finds. Elsewhere it stays, so buttons
+   such as Hide side panel never sit under the window's. Claude's own buttons that float
+   at the end of the top bar, such as the panel toggle, keep their room either way. */
+${strip} main [data-wh-clear-end] { --strip-end-reserve: var(--wh-end-keep, 0px) !important; }
 ` : `${floating} > main.dframe-content { --wh-top: 0px; --wh-round: 0px; }
 `}${floating} > main.dframe-content::before {
   content: "";
@@ -2475,8 +2936,8 @@ ${s.see ? `/* That surface is the panel's own shadow: with no blur, it fills all
 ${floating} > main.dframe-content { background: none !important; }
 ${floating} > main.dframe-content::before { box-shadow: 0 0 0 9999px var(--wh-strip); }
 }
-` : ''}${s.see && s.chat < 100 ? `${floating} > main.dframe-content:has([data-wh-fill]):not(:has(.dframe-pane-col ~ .dframe-pane-col))::before {
-  --wh-more: color-mix(in srgb, var(--cds-page-bg, var(--cds-surface-1)) ${Math.round(s.chat * 0.6)}%, transparent);
+` : ''}${s.see && s.page < 100 ? `${floating} > main.dframe-content:is(:has([data-wh-fill]), :has(.dframe-pane-scroller > [data-route-outlet]:not([data-holds-transcript]))):not(:has(.dframe-pane-col ~ .dframe-pane-col, [data-new-page-scroll-column]))::before {
+  --wh-more: color-mix(in srgb, var(--cds-page-bg, var(--cds-surface-1)) ${s.page}%, transparent);
   background-image: linear-gradient(var(--wh-more), var(--wh-more));
 }
 ` : ''}${floating} > main.dframe-content.dframe-content.dframe-content > .dframe-content-inner.dframe-content-inner {
@@ -2527,6 +2988,18 @@ html[data-dframe] .dframe-root:not([data-engine-glass]) > main.dframe-content > 
 }
 ${s.chat < 100 ? code(s) : ''}
 ${style(s)}
+@keyframes wh-greeted { from { --wh-greeted: 0; } to { --wh-greeted: 1; } }
+/* An empty mark that tells the page script when a greeting appears. */
+[data-new-page-greeting-text]::before { content: ""; position: absolute; width: 0; height: 0; animation: wh-greeted 1ms; }
+[data-new-page-greeting-text][data-wh-coffee]::after {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-start: 0.26em;
+  vertical-align: -0.1em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 1.8c-.9 1.1.9 2.2 0 3.6M13 1.8c-.9 1.1.9 2.2 0 3.6' fill='none' stroke='%23b9ada0' stroke-width='1.2' stroke-linecap='round'/%3E%3Cellipse cx='11' cy='20.2' rx='9.5' ry='2.1' fill='%23e6ddd1' stroke='%23a3927f' stroke-width='.9'/%3E%3Cpath d='M16.6 10.4h1.3a2.7 2.7 0 0 1 0 5.4h-1.6' fill='none' stroke='%23a3927f' stroke-width='1.5'/%3E%3Cpath d='M4.6 8.6h12.8v5.4a5.4 5.4 0 0 1-5.4 5.4h-2a5.4 5.4 0 0 1-5.4-5.4z' fill='%23fbf8f3' stroke='%23a3927f' stroke-width='.9'/%3E%3Cellipse cx='11' cy='8.7' rx='6.4' ry='1.7' fill='%236b4226' stroke='%23a3927f' stroke-width='.9'/%3E%3Cellipse cx='9.6' cy='8.4' rx='2' ry='.45' fill='%23a26a43'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 [data-new-page-greeting-text] {
   font-family: "anthropic-serif", var(--cds-font-voice) !important;
   font-weight: ${s.weight} !important;
@@ -2570,27 +3043,57 @@ ${style(s)}
   const asked = event => { if (event.animationName === 'wh-switch') draw(event.target); };
   // Turns at the press. The app is slow to mark its own switch, being busy with the
   // other view, so what was asked for stands until the app agrees or lets it be.
-  let asking, waiting;
+  // Once it has turned, the app's switch can flick back and forth while the other view
+  // loads: what it shows then is read again only once it has settled.
+  let asking, waiting, calm = 0, again = 0;
   const follow = home => {
     const halves = [...home.querySelectorAll('[role="radio"]')], at = halves.findIndex(half => half.getAttribute('aria-checked') === 'true');
     if (at < 0) return;
     const now = at ? 'code' : 'chat';
     if (asking && asking !== now) return;
+    const drawing = home.querySelector(':scope > [data-wh-switch]'), was = drawing?.getAttribute('data-wh-switch');
+    const wait = calm - performance.now();
+    if (!asking && was && was !== now && wait > 0) {
+      clearTimeout(again);
+      again = setTimeout(() => { if (home.isConnected) follow(home); }, wait + 30);
+      return;
+    }
+    if (asking || (was && was !== now)) calm = performance.now() + 700;
     settle();
-    home.querySelector(':scope > [data-wh-switch]')?.setAttribute('data-wh-switch', now);
+    drawing?.setAttribute('data-wh-switch', now);
   };
   const settle = () => { asking = undefined; clearTimeout(waiting); };
+  const unsettle = () => { settle(); clearTimeout(again); calm = 0; };
+  // Turns the drawing toward the view asked for, ahead of the app. Returns what undoes it.
+  const turn = (home, drawing, to) => {
+    asking = to;
+    drawing.setAttribute('data-wh-switch', asking);
+    // Clawd waits for the app to open the other view before he starts: begun at the
+    // press, he would stall while the app is busy opening it. The quick slide starts here.
+    globalThis.whSlide?.ahead(asking === 'code');
+    const back = () => { settle(); globalThis.whScene?.ahead(null); globalThis.whSlide?.ahead(null); if (home.isConnected) follow(home); };
+    waiting = setTimeout(back, 5000);
+    return back;
+  };
   const pressed = event => {
     const home = event.button === 0 && event.target.closest?.('[data-chrome-switcher]'), drawing = home && home.querySelector(':scope > [data-wh-switch]');
     if (!drawing || asking || event.target.closest('[data-disabled], [aria-disabled="true"]')) return;
-    asking = drawing.getAttribute('data-wh-switch') === 'code' ? 'chat' : 'code';
-    drawing.setAttribute('data-wh-switch', asking);
-    globalThis.whScene?.ahead(asking === 'code');
-    const back = () => { settle(); globalThis.whScene?.ahead(null); if (home.isConnected) follow(home); };
-    addEventListener('pointerup', up => { if (!home.contains(up.target)) back(); }, { capture: true, once: true });
-    waiting = setTimeout(back, 5000);
+    const back = turn(home, drawing, drawing.getAttribute('data-wh-switch') === 'code' ? 'chat' : 'code');
+    addEventListener('pointerup', up => { if (!home.contains(up.target)) back(); }, { capture: true, once: true, signal: gone.signal });
   };
+  // Stopping also drops a release still awaited from a press.
+  const gone = new AbortController();
   document.addEventListener('pointerdown', pressed, true);
+  // Ctrl+Alt+Right opens Code and Ctrl+Alt+Left Chat. The app only moves its switch once
+  // the view has loaded; the drawing, the slide and the logo go at the key press instead.
+  const keyed = event => {
+    if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.repeat || asking) return;
+    const to = event.key === 'ArrowRight' ? 'code' : event.key === 'ArrowLeft' ? 'chat' : null;
+    const home = to && document.querySelector('[data-chrome-switcher]'), drawing = home && home.querySelector(':scope > [data-wh-switch]');
+    if (!drawing || drawing.getAttribute('data-wh-switch') === to || home.querySelector('[data-disabled], [aria-disabled="true"]')) return;
+    turn(home, drawing, to);
+  };
+  document.addEventListener('keydown', keyed, true);
   const turns = new MutationObserver(records => { for (const home of new Set(records.map(r => r.target.closest('[data-chrome-switcher]')))) if (home) follow(home); });
   function draw(home) {
     if (home.querySelector(':scope > [data-wh-switch]')) return;
@@ -2607,8 +3110,10 @@ ${style(s)}
   globalThis.whFlip = { stop() {
     document.removeEventListener('animationstart', asked, true);
     turns.disconnect();
-    settle();
+    unsettle();
     document.removeEventListener('pointerdown', pressed, true);
+    document.removeEventListener('keydown', keyed, true);
+    gone.abort();
     for (const node of document.querySelectorAll('[data-wh-switch]')) node.remove();
     delete globalThis.whFlip;
   } };
@@ -2645,13 +3150,594 @@ ${style(s)}
   } };
 })`;
 
+  // A greeting about coffee gets a cup. Only the greeting is watched, from when it appears.
+  const cup = `(on => {
+  globalThis.whCup?.stop();
+  if (!on) return;
+  const looks = new MutationObserver(check);
+  function check() {
+    for (const node of document.querySelectorAll('[data-new-page-greeting-text]'))
+      node.toggleAttribute('data-wh-coffee', /coffee/i.test(node.textContent));
+  }
+  function shown(event) {
+    if (event.animationName !== 'wh-greeted') return;
+    looks.observe(event.target, { childList: true, characterData: true, subtree: true });
+    check();
+  }
+  document.addEventListener('animationstart', shown, true);
+  for (const node of document.querySelectorAll('[data-new-page-greeting-text]'))
+    looks.observe(node, { childList: true, characterData: true, subtree: true });
+  check();
+  globalThis.whCup = { stop() {
+    document.removeEventListener('animationstart', shown, true);
+    looks.disconnect();
+    for (const node of document.querySelectorAll('[data-wh-coffee]')) node.removeAttribute('data-wh-coffee');
+    delete globalThis.whCup;
+  } };
+})`;
+
+  // Plan usage in the empty title bar: the share the sidebar's plan wheel shows, the limit
+  // it names and when it resets. Read only from what Claude already shows on the page
+  // (its plan wheel, a tooltip or its usage card while open), and only from words that
+  // name a usage limit, so the conversation's context meter can't be mistaken for it. When the wheel's words
+  // carry no figure, as just after a reset, the share is read from how full the wheel's
+  // ring is drawn. No requests, no account data. With nothing read, nothing shows.
+  // Instead of Clawd's acts and the typing: "Code" slides out from under "Claude", or
+  // back under it. A copy of the title shows while it moves, set in the title's own type.
+  const slide = `(speed => {
+  globalThis.whSlide?.stop();
+  const root = document.documentElement;
+  if (!speed || !document.body) return;
+  root.setAttribute('data-wh-slides', '');
+  // done ends the slide in progress. want is the view a press on the switch asked for,
+  // while the app hasn't opened it yet: a finished slide stays up until it has.
+  let done = null, want = null, lapse = 0, parked = false;
+  const codeList = side => side.hasAttribute('data-code-list');
+  function go(sidebar, coming) {
+    done?.();
+    const body = sidebar.querySelector(':scope > .dframe-sidebar-body'), frame = sidebar.closest('.dframe-root');
+    if (!body || !frame || frame.hasAttribute('data-collapsed') || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const title = getComputedStyle(body, '::after');
+    if (title.content === 'none') return false;
+    const box = body.getBoundingClientRect(), own = getComputedStyle(body);
+    const stage = document.createElement('div');
+    stage.setAttribute('data-wh-slide', '');
+    stage.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span'), code = document.createElement('span');
+    name.textContent = 'Claude';
+    code.textContent = ' Code';
+    stage.append(name, code);
+    Object.assign(stage.style, { left: box.left + parseFloat(own.paddingLeft) + 'px', top: box.top + parseFloat(own.paddingTop) + 'px',
+      fontFamily: title.fontFamily, fontSize: title.fontSize, fontWeight: title.fontWeight, fontStyle: title.fontStyle, lineHeight: title.lineHeight,
+      fontFeatureSettings: title.fontFeatureSettings, fontVariationSettings: title.fontVariationSettings, letterSpacing: title.letterSpacing, color: title.color, padding: title.padding, visibility: 'hidden' });
+    root.append(stage);
+    // Only the part past the end of "Claude" shows, as if it were underneath.
+    const far = code.offsetWidth;
+    const hidden = { transform: 'translateX(' + -far + 'px)', clipPath: 'inset(-30% 0 -30% ' + far + 'px)' };
+    const shown = { transform: 'translateX(0)', clipPath: 'inset(-30% 0 -30% 0)' };
+    const [from, to] = coming ? [hidden, shown] : [shown, hidden];
+    // Placed where it starts before it's drawn: an animation only takes over from its
+    // first frame, and "Code" would flash in full until then.
+    Object.assign(code.style, from);
+    stage.style.visibility = '';
+    root.setAttribute('data-wh-sliding', '');
+    const motion = code.animate([from, to], { duration: 220 * 100 / speed, easing: coming ? 'cubic-bezier(0.2, 0, 0, 1)' : 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    const finish = done = () => {
+      if (done === finish) done = null;
+      parked = false;
+      motion.cancel();
+      stage.remove();
+      if (!done) root.removeAttribute('data-wh-sliding');
+    };
+    motion.onfinish = () => {
+      Object.assign(code.style, to);
+      if (want === null) finish();
+      else parked = true;
+    };
+    return true;
+  }
+  const main = () => document.querySelector('.dframe-root:not([data-collapsed]) aside.dframe-sidebar');
+  // The view the title and logo show. While it switches, the app can mark the sidebar
+  // on and off more than once: the title follows the first change, and the rest settle
+  // before it would move again.
+  let shown = null, hold = 0, recheck = 0;
+  const show = code => { shown = code; root.setAttribute('data-wh-ahead', code ? 'code' : 'chat'); };
+  const sync = () => { const side = main(); if (side) show(codeList(side)); };
+  sync();
+  // Pressed: it slides at once, with the switch, and waits at the end for the app.
+  function ahead(code) {
+    clearTimeout(lapse);
+    const side = main();
+    if (code === null) {
+      if (want === null) return;
+      want = null;
+      hold = 0;
+      done?.();
+      sync();
+      return;
+    }
+    if (!side || shown === code) return;
+    want = code;
+    if (!go(side, code)) { want = null; return; }
+    show(code);
+    hold = performance.now() + 700;
+    lapse = setTimeout(ahead, 6000, null);
+  }
+  function seen() {
+    clearTimeout(recheck);
+    const side = main();
+    if (!side) return;
+    const now = codeList(side);
+    if (want !== null) {
+      // Waiting for the app to open what was pressed for; anything else is it on its way.
+      if (want !== now) return;
+      want = null;
+      clearTimeout(lapse);
+      if (parked) done?.();
+      return;
+    }
+    if (now === shown) return;
+    const wait = hold - performance.now();
+    if (wait > 0) { recheck = setTimeout(seen, wait + 30); return; }
+    show(now);
+    hold = performance.now() + 700;
+    go(side, now);
+  }
+  const changed = new MutationObserver(seen);
+  changed.observe(document.body, { subtree: true, attributeFilter: ['data-code-list'] });
+  const cut = () => { want = null; hold = 0; clearTimeout(lapse); clearTimeout(recheck); done?.(); sync(); };
+  addEventListener('resize', cut);
+  globalThis.whSlide = { ahead, stop() {
+    changed.disconnect();
+    removeEventListener('resize', cut);
+    cut();
+    root.removeAttribute('data-wh-ahead');
+    root.removeAttribute('data-wh-slides');
+    delete globalThis.whSlide;
+  } };
+})`;
+
+  // Claude keeps room at the end of a panel's header for the window's own buttons. With
+  // the empty title bar the header usually sits a row lower, clear of them, and that room
+  // would only be a gap. It's taken away only while the header is below the buttons.
+  const ends = `(on => {
+  globalThis.whEnds?.stop();
+  if (!on || !document.body) return;
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;visibility:hidden;pointer-events:none;height:env(titlebar-area-height, 0px)';
+  document.documentElement.append(probe);
+  const seen = new Set();
+  let frame = 0;
+  let slot = null, nudge = 0;
+  const unnudge = () => { if (slot) slot.style.removeProperty('translate'); nudge = 0; };
+  function check() {
+    const line = probe.offsetHeight;
+    // Buttons Claude floats at the end of the top bar, over a panel's header row. Claude
+    // leaves room after them for the window buttons, which here sit on the row above,
+    // so they move to the panel's own end padding (8px) and the header keeps room for them.
+    const end = document.querySelector('[data-chrome-end-slot]');
+    if (end !== slot) { unnudge(); if (slot) sized.unobserve(slot); slot = end; if (slot) sized.observe(slot); }
+    const raw = slot && slot.offsetWidth ? slot.getBoundingClientRect() : null;
+    if (raw) raw.x -= nudge;
+    let want = 0;
+    const rows = [...document.querySelectorAll('main [style*="--strip-end-reserve"]')].map(n => {
+      if (!seen.has(n)) { seen.add(n); sized.observe(n); }
+      return [n, n.getBoundingClientRect()];
+    });
+    for (const [n, r] of rows) {
+      const clear = line > 0 && r.top >= line - 1;
+      const under = clear && raw && raw.top < r.top + 48 && raw.bottom > r.top && raw.left < r.right && raw.right > r.left;
+      const shift = under ? Math.max(0, Math.round(r.right - 8 - raw.right)) : 0;
+      if (under) want = Math.max(want, shift);
+      n.toggleAttribute('data-wh-clear-end', clear);
+      if (under) n.style.setProperty('--wh-end-keep', Math.ceil(r.right - (raw.left + shift) + 4) + 'px'); else n.style.removeProperty('--wh-end-keep');
+    }
+    if (slot && want !== nudge) { nudge = want; if (want) slot.style.translate = want + 'px 0'; else slot.style.removeProperty('translate'); }
+    for (const n of seen) if (!n.isConnected) { seen.delete(n); sized.unobserve(n); }
+  }
+  const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(check); };
+  const sized = new ResizeObserver(soon);
+  const panes = new MutationObserver(soon);
+  for (const root of document.querySelectorAll('.dframe-root')) panes.observe(root, { attributes: true });
+  for (const bar of document.querySelectorAll('.dframe-chrome-bar')) panes.observe(bar, { childList: true, subtree: true });
+  addEventListener('resize', soon);
+  check();
+  globalThis.whEnds = { stop() {
+    cancelAnimationFrame(frame);
+    sized.disconnect();
+    panes.disconnect();
+    removeEventListener('resize', soon);
+    for (const n of seen) { n.removeAttribute('data-wh-clear-end'); n.style.removeProperty('--wh-end-keep'); }
+    unnudge();
+    probe.remove();
+    delete globalThis.whEnds;
+  } };
+})`;
+
+  const usage = `(on => {
+  globalThis.whUsage?.stop();
+  if (!on || !document.body) return;
+  let percent = null, resets = null, day = null, dayAt = 0, period = null, scope = null, timer = 0, lazy = 0;
+  // The last figure shown survives the script starting over, and pages without the wheel.
+  const last = globalThis.whUsageLast ||= { p: null, period: null, resets: null, day: null, dayAt: 0, from: '' };
+  if (last.from === 'words') ({ p: percent, period, scope = null, resets, day, dayAt } = last);
+  const chip = document.createElement('div');
+  chip.setAttribute('data-wh-usage', '');
+  chip.setAttribute('role', 'button');
+  chip.tabIndex = 0;
+  chip.style.display = 'none';
+  const root = document.documentElement;
+  root.append(chip);
+  // Claude's own usage card belongs to the plan wheel in the sidebar. The chip opens and
+  // closes it with the wheel's own toggle, and places it under the chip while it's open.
+  // Claude can put its own buttons in the title bar, such as the side panel's. The chip
+  // moves left of any it would cover, so all of each stays clickable.
+  const controls = '.dframe-root :is(button, a[href], [role="button"], [role="tab"], input)';
+  function avoid() {
+    if (chip.style.display === 'none') return;
+    chip.style.right = '';
+    const b = chip.getBoundingClientRect(), wide = b.width;
+    // Positions first, which is cheap; how visible a control is only for those in the way.
+    const near = [...document.querySelectorAll(controls)].map(n => [n, n.getBoundingClientRect()])
+      .filter(([, r]) => r.width && r.bottom > b.top && r.top < b.bottom && r.left < b.right)
+      .filter(([n]) => n.checkVisibility?.({ visibilityProperty: true }) !== false).map(([, r]) => r);
+    let edge = b.right;
+    for (let tries = near.length; tries > 0; tries--) {
+      const hit = near.find(r => r.left < edge && r.right > edge - wide);
+      if (!hit) break;
+      edge = hit.left - 8;
+    }
+    if (edge !== b.right) chip.style.right = Math.round(innerWidth - edge) + 'px';
+  }
+  // The chip first steps aside from any of Claude's controls, then the card follows it.
+  function place() { avoid(); card(); }
+  let placing = 0;
+  const replace = () => { cancelAnimationFrame(placing); placing = requestAnimationFrame(place); };
+  const panes = new MutationObserver(replace);
+  for (const frame of document.querySelectorAll('.dframe-root')) panes.observe(frame, { attributes: true });
+  addEventListener('resize', replace);
+  chip.addEventListener('pointerenter', place);
+  const wheel = () => document.querySelector('.dframe-sidebar button:has([data-ring-arc])');
+  // How full the wheel's ring is drawn: Claude draws the used share as the visible part
+  // of the circle's dash, hiding the rest with its offset.
+  function ring() {
+    const arc = document.querySelector('.dframe-sidebar button [data-ring-arc]');
+    if (!arc) return null;
+    const c = getComputedStyle(arc), total = parseFloat(c.strokeDasharray), off = parseFloat(c.strokeDashoffset);
+    if (!(total > 0) || !Number.isFinite(off)) return null;
+    return Math.round(100 * Math.min(1, Math.max(0, 1 - off / total)));
+  }
+  let held = null, wasOpen = false, giveUp = 0;
+  const watch = new MutationObserver(() => { if (!held?.matches('[data-popup-open]')) let_go(); });
+  function let_go() { clearTimeout(giveUp); watch.disconnect(); held = null; root.removeAttribute('data-wh-usage-open'); }
+  // Where the card goes: under the chip, as it is now.
+  function card() {
+    const r = chip.getBoundingClientRect();
+    root.style.setProperty('--wh-usage-r', Math.round(r.right) + 'px');
+    root.style.setProperty('--wh-usage-y', Math.round(r.bottom + 6) + 'px');
+  }
+  function toggle() {
+    const b = wheel();
+    if (!b) return;
+    if (wasOpen || b.matches('[data-popup-open]')) { if (b.matches('[data-popup-open]')) b.click(); return; }
+    place();
+    root.setAttribute('data-wh-usage-open', '');
+    held = b;
+    watch.observe(b, { attributes: true, attributeFilter: ['data-popup-open'] });
+    b.click();
+    // The card may take a moment to open; only if it never does is the chip's hold dropped.
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => { if (held === b && !b.matches('[data-popup-open]')) let_go(); }, 600);
+  }
+  // A press outside the card may already close it, so a click then must not reopen it.
+  const press = () => { wasOpen = !!wheel()?.matches('[data-popup-open]'); };
+  const pick = () => { toggle(); wasOpen = false; };
+  const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); pick(); } };
+  chip.addEventListener('pointerdown', press);
+  chip.addEventListener('click', pick);
+  chip.addEventListener('keydown', key);
+  // A link in the card, such as See all, opens Settings but leaves the card open. Once
+  // Claude has followed the link, the wheel's own toggle closes the card.
+  const follow = e => {
+    const link = e.target instanceof Element && e.target.closest('a[href], [role="link"]');
+    const card = link && link.closest('[data-cds="Popover"]');
+    if (!card || !card.querySelector('[role="meter"]')) return;
+    const b = wheel();
+    if (b?.matches('[data-popup-open]')) b.click();
+  };
+  addEventListener('click', follow);
+  // What the wheel says, such as "32% of 5-hour limit, Resets at 10:40 PM" or "11% of
+  // weekly limit, Resets Mon 9:00 AM": the share, which limit it is, and when it resets.
+  // The chip mirrors the wheel, which shows one limit at a time, and names that limit
+  // only when the wheel's words do.
+  // Claude also words it as "Usage: Weekly · all models: 12%, Resets Fri 7:00 PM": the
+  // limit, what it covers, then the share.
+  const titled = /usage:\\s*([^:\\u00b7\\u2022,%]+?)\\s*(?:[\\u00b7\\u2022]\\s*([^:,%]+?)\\s*)?:\\s*(\\d{1,3})\\s?%/i;
+  const figure = /(\\d{1,3})\\s?%\\s*(?:of\\s+)?(?:your\\s+|the\\s+)?([a-z0-9][\\w-]*(?:\\s[\\w-]+)??)\\s+(?:usage\\s+)?limit/i;
+  const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const longest = name => /5[-\\s]?h/i.test(name || '') ? 5.25 * 3600000 : 7.25 * 86400000;
+  function when(text, name) {
+    const now = Date.now(), at = new Date(now), max = longest(name);
+    // "Resets in 2 days 4 hours", "in 3 hr 15 min".
+    const rel = /resets?\\s+in\\s+((?:\\d+\\s*(?:d|days?|h|hrs?|hours?|m|mins?|minutes?)\\b[\\s,]*(?:and\\s+)?)+)/i.exec(text);
+    if (rel) {
+      let ms = 0;
+      for (const [, n, u] of rel[1].matchAll(/(\\d+)\\s*([dhm])/gi)) ms += +n * (/d/i.test(u) ? 86400000 : /h/i.test(u) ? 3600000 : 60000);
+      return ms && ms <= max ? { at: now + ms } : {};
+    }
+    // "Resets at 10:40 PM", "Resets tomorrow 9 AM", "Resets Tue 9:00", "Resets Jan 2", "Resets Tuesday".
+    const m = /resets?\\s+(?:on\\s+)?(?:(today|tomorrow)\\b[\\s,]*|(sun|mon|tue|wed|thu|fri|sat)[a-z]*\\.?[\\s,]*)?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?[\\s,]*)?(?:at\\s+)?(?:(\\d{1,2}):(\\d{2})\\s*(?:([ap])\\.?m\\.?)?|(\\d{1,2})\\s*([ap])\\.?m\\.?)?/i.exec(text);
+    if (!m || !(m[1] || m[2] || m[3] || m[5] || m[8])) return {};
+    const timed = !!(m[5] || m[8]), back = timed ? 60000 : 86400000;
+    if (m[3]) at.setMonth(months.indexOf(m[3].toLowerCase()), +m[4]);
+    else if (m[1]) { if (/tom/i.test(m[1])) at.setDate(at.getDate() + 1); }
+    else if (m[2]) at.setDate(at.getDate() + (days.indexOf(m[2].toLowerCase()) - at.getDay() + 7) % 7);
+    if (timed) {
+      const h = +(m[5] || m[8]), ap = m[7] || m[9];
+      at.setHours(ap ? h % 12 + (/p/i.test(ap) ? 12 : 0) : h, +(m[6] || 0), 0, 0);
+    } else at.setHours(0, 0, 0, 0);
+    if (at.getTime() < now - back) {
+      if (m[3]) at.setFullYear(at.getFullYear() + 1);
+      else if (m[2]) at.setDate(at.getDate() + 7);
+      else if (!m[1]) at.setDate(at.getDate() + 1);
+    }
+    // Further off than the limit itself lasts: a label from before a reset.
+    if (at.getTime() - now > max + (timed ? 0 : 86400000)) return {};
+    return timed ? { at: at.getTime() } : { day: at.toLocaleDateString([], at.getTime() - now < 6 * 86400000 ? { weekday: 'long' } : { month: 'short', day: 'numeric' }), dayAt: at.getTime() };
+  }
+  function read(text) {
+    if (!text) return false;
+    const f = figure.exec(text), t = !f && titled.exec(text);
+    if (!f && !t) return false;
+    const name = (f ? f[2] : t[1]).trim(), covers = t && t[2] ? t[2].trim() : null;
+    // Another limit than before: its reset is not the old one's.
+    if (name.toLowerCase() !== (period || '').toLowerCase() || covers !== scope) { resets = null; day = null; dayAt = 0; }
+    percent = Math.min(100, +(f ? f[1] : t[3]));
+    period = name;
+    scope = covers;
+    take(when(text, period));
+    return true;
+  }
+  function take(r) {
+    if (r.at) { resets = r.at; day = null; dayAt = 0; return true; }
+    if (r.day) { resets = null; day = r.day; dayAt = r.dayAt; return true; }
+    return false;
+  }
+  // Claude's open usage card: the row whose meter shows the same share as the wheel.
+  function rows() {
+    const out = [];
+    for (const m of document.querySelectorAll('[data-cds="Popover"] [role="meter"]')) {
+      if (+m.getAttribute('aria-valuenow') !== percent) continue;
+      let row = m.parentElement;
+      while (row && !/resets?\\b/i.test(row.textContent) && !row.matches('[data-cds="Popover"]')) row = row.parentElement;
+      if (row && row.querySelectorAll('[role="meter"]').length === 1) out.push(row.textContent);
+    }
+    return out;
+  }
+  function scan() {
+    // The wheel's own words first, then a tooltip showing them.
+    const b = wheel(), own = [b?.getAttribute('aria-label'), b?.getAttribute('title')];
+    const tips = [...document.querySelectorAll('[role="tooltip"]')].map(n => n.textContent);
+    if (![...own, ...tips].some(read) && b) {
+      percent = null; resets = null; day = null; dayAt = 0;
+      period = (/\\b(5[-\\s]?hour|weekly|daily|monthly)\\b/i.exec(b.getAttribute('aria-label') || '') || [])[1] || null;
+    }
+    // The wheel's label may leave out the reset that its tooltip and card show. Take it
+    // only from words about the same limit: naming it, or giving the same share, or the
+    // card's row for that share.
+    if (percent !== null && !resets && !day) {
+      const same = t => t && /resets?/i.test(t) && ((period && t.toLowerCase().includes(period.toLowerCase())) || new RegExp('(^|\\\\D)' + percent + '\\\\s?%').test(t));
+      [...own, ...tips].filter(same).some(t => take(when(t, period))) || rows().some(t => take(when(t, period)));
+    }
+    show();
+  }
+  const span = ms => {
+    const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+    return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + (m % 60) + 'm' : m + 'm';
+  };
+  const named = p => p ? p.charAt(0).toUpperCase() + p.slice(1) : 'Usage';
+  // Within a day: how long until it resets. Further off: the day, as Claude's card says.
+  const due = at => at - Date.now() < 86400000 ? 'Resets in ' + span(at - Date.now()) : 'Resets ' + new Date(at).toLocaleDateString([], at - Date.now() < 6 * 86400000 ? { weekday: 'long' } : { month: 'short', day: 'numeric' });
+  function show() {
+    const now = Date.now();
+    if (resets && now > resets) { percent = null; resets = null; }
+    if (dayAt && now > dayAt + 86400000) { percent = null; day = null; dayAt = 0; }
+    const drawn = ring();
+    if (percent !== null) Object.assign(last, { p: percent, period, scope, resets, day, dayAt, from: 'words', drawn });
+    else if (drawn !== null) Object.assign(last, { p: drawn, period, scope: null, resets: null, day: null, dayAt: 0, from: 'ring', drawn });
+    else if ((last.resets && now > last.resets) || (last.dayAt && now > last.dayAt + 86400000)) Object.assign(last, { p: null, period: null, resets: null, day: null, dayAt: 0, from: '' });
+    if (last.p === null) { chip.style.display = 'none'; return; }
+    const until = last.resets && last.resets > now ? last.resets : null;
+    const covers = last.scope && !/^all\\b/i.test(last.scope) ? ' \u00b7 ' + last.scope : '';
+    const limit = named(last.period) + (last.scope ? ' \u00b7 ' + last.scope : '') + ' limit';
+    const used = Math.min(100, Math.max(0, Number(last.p) || 0));
+    chip.style.setProperty('--wh-level', used <= 30 ? '#3f9a5c' : used <= 75 ? 'color-mix(in oklch, #d4a72c ' + ((used - 30) / 0.45).toFixed(1) + '%, #3f9a5c)' : 'color-mix(in oklch, #d1453b ' + ((used - 75) / 0.25).toFixed(1) + '%, #d4a72c)');
+    chip.textContent = 'Usage ' + last.p + '%' + (last.period ? ' (' + last.period.toLowerCase() + covers + ')' : '') + (until ? ' \\u00b7 ' + due(until) : last.day ? ' \\u00b7 Resets ' + last.day : '');
+    chip.title = until ? limit + ' Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' Resets ' + last.day : '') : '';
+    chip.style.display = '';
+    place();
+  }
+  // Tooltips and menus open in their own layers at the end of the page: a look follows
+  // shortly after one comes, and every 30 seconds otherwise.
+  const soon = () => { clearTimeout(lazy); lazy = setTimeout(scan, 300); };
+  const layers = new MutationObserver(soon);
+  layers.observe(document.body, { childList: true });
+  timer = setInterval(scan, 30000);
+  scan();
+  globalThis.whUsage = { stop() {
+    clearInterval(timer); clearTimeout(lazy);
+    layers.disconnect();
+    panes.disconnect();
+    cancelAnimationFrame(placing);
+    removeEventListener('resize', replace);
+    removeEventListener('click', follow);
+    let_go();
+    chip.remove();
+    root.style.removeProperty('--wh-usage-r');
+    root.style.removeProperty('--wh-usage-y');
+    delete globalThis.whUsage;
+  } };
+})`;
+
+  // Dialogs such as Settings, and the question card that takes the message box's place.
+  // Claude paints them with layers whose names change, so instead of guessing names,
+  // this finds the layers that actually paint each one solid: those that cover nearly
+  // all of it. The outermost gets warm paper, see-through or solid as set, the rest are
+  // cleared, and smaller sections inside keep their own look. It runs for solid dialogs
+  // too, or sections only it finds would stay Claude's cool white. Permission and approval prompts are
+  // never touched. It looks again only when the page adds or removes a dialog, and every
+  // couple of seconds when idle for a question card.
+  const veil = `(levels => {
+  globalThis.whVeil?.stop();
+  if (!levels) return;
+  const [dialogLevel, cardLevel] = levels;
+  const keep = '[data-approval-prompt], [data-approval-card-root]';
+  const asks = '[data-cds="AskUserQuestion"], [data-ask-user-question]';
+  const dialogs = '.cds-dialog-card:not([data-cds-mobile-sheet]), [role="dialog"], [role="alertdialog"]';
+  const controls = 'button, input, textarea, select, [role="switch"], [role="radio"], [role="checkbox"], [role="tab"], [role="menuitem"]';
+  let timer = 0, idle = 0, soon = 0;
+  const marked = new Map(), first = new WeakMap();
+  function alpha(color) {
+    let m = /rgba?\\(([^)]*)\\)/.exec(color);
+    if (m) { const parts = m[1].split(/[\\s,\\/]+/).filter(Boolean); return parts.length > 3 ? parseFloat(parts[3]) : 1; }
+    m = /\\/\\s*([\\d.]+%?)\\s*\\)\\s*$/.exec(color);
+    if (m) return m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+    return color === 'transparent' ? 0 : 1;
+  }
+  // A layer's own color, as Claude paints it: once marked, what it had before.
+  const colorOf = node => first.get(node) ?? getComputedStyle(node).backgroundColor;
+  const painted = node => node instanceof HTMLElement && alpha(colorOf(node)) > 0.5;
+  const area = b => b.width * b.height;
+  function channels(color) {
+    let m = /rgba?\\(([^)]*)\\)/.exec(color);
+    if (m) { const p = m[1].split(/[\\s,\\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+    m = /color\\(srgb\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s*\\/\\s*([\\d.]+))?\\)/.exec(color);
+    if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] === undefined ? 1 : +m[4]];
+    return null;
+  }
+  const luma = color => { const c = channels(color); return c ? (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 : 0; };
+  // A surface color: solid, nearly without hue, and near white in light mode or near
+  // charcoal in dark mode. Clay buttons, warnings and badges are not.
+  function neutral(color, dark) {
+    const c = channels(color);
+    if (!c || c[3] < 0.5) return false;
+    const high = Math.max(c[0], c[1], c[2]), low = Math.min(c[0], c[1], c[2]);
+    if (high - low > 24) return false;
+    const light = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    return dark ? light < 0.26 : light > 0.9;
+  }
+  function dress(root, kind, want) {
+    if (root.closest(keep)) return;
+    const box = root.getBoundingClientRect();
+    // A dialog that is mostly an approval prompt, or mostly a card dressed on its own,
+    // stays as it is. One that only holds a small one, such as a setting inside
+    // Settings, is dressed; the prompt itself and all inside it are still left alone.
+    const most = selector => [...root.querySelectorAll(selector)].some(n => area(n.getBoundingClientRect()) >= area(box) * 0.5);
+    if (most(keep)) return;
+    if (kind === 'dialog' && !root.matches('.cds-dialog-card') && most('.cds-dialog-card')) return;
+    if (box.width < 120 || box.height < 60) return;
+    if (kind === 'dialog' && !root.matches('.cds-dialog-card') && area(box) < innerWidth * innerHeight * 0.15) return;
+    const layers = [];
+    for (let up = root.parentElement, i = 0; up && i < 3 && up !== document.body; up = up.parentElement, i++) {
+      const b = up.getBoundingClientRect();
+      if (Math.abs(b.left - box.left) > 6 || Math.abs(b.right - box.right) > 6 || Math.abs(b.top - box.top) > 6 || Math.abs(b.bottom - box.bottom) > 6) break;
+      if (painted(up)) layers.push(up);
+    }
+    if (painted(root)) layers.push(root);
+    // Inside, one rule for every part, whatever Claude calls it, so a new section or
+    // row is covered too: a part painted in a solid neutral color, the near-white or
+    // charcoal of a surface, either covers most of the dialog and is cleared, or is a
+    // sizable section and gets a faint tint, so groups stay distinct. Colored parts,
+    // controls, small parts such as badges, and parts that stay pinned while content
+    // scrolls under them keep their own look.
+    const dark = luma(getComputedStyle(root).color) > 0.5;
+    const tints = [], pins = [];
+    const stack = [...root.children].reverse();
+    for (let seen = 0; stack.length && seen < 1500; seen++) {
+      const node = stack.pop();
+      if (!(node instanceof HTMLElement) || node.matches(keep) || node.matches(controls)) continue;
+      stack.push(...[...node.children].reverse());
+      const color = colorOf(node);
+      if (!neutral(color, dark)) continue;
+      const look = getComputedStyle(node);
+      const b = node.getBoundingClientRect();
+      // A bar that stays put while content scrolls under it, such as a form's title
+      // row: truly blurred glass, so what passes under it can't be read through it.
+      if (look.position === 'sticky' || look.position === 'fixed') {
+        if (b.width >= box.width * 0.6 && b.height >= 24 && b.height <= 160) pins.push(node);
+        continue;
+      }
+      if (area(b) >= area(box) * 0.5) layers.push(node);
+      else if (b.width >= box.width * 0.4 && b.height >= 32) tints.push(node);
+      else if (b.width >= box.width * 0.9 && b.height >= 24 && Math.abs(b.top - box.top) <= 8) layers.push(node);
+      // A column down one side, such as Settings' list of sections, is part of the
+      // dialog's surface too, however narrow.
+      else if (b.height >= box.height * 0.6 && b.width >= 120 && (Math.abs(b.left - box.left) <= 8 || Math.abs(b.right - box.right) <= 8)) layers.push(node);
+    }
+    if (!layers.length && !tints.length && !pins.length) return;
+    const top = layers.includes(root) ? root : layers[0];
+    for (const node of layers) if (!want.has(node)) want.set(node, [node === top ? 'data-wh-veil' : 'data-wh-clear', kind]);
+    for (const node of tints) if (!want.has(node)) want.set(node, ['data-wh-tint', kind]);
+    for (const node of pins) if (!want.has(node)) want.set(node, ['data-wh-pin', kind]);
+  }
+  const looks = new MutationObserver(() => later());
+  // Once stopped, a look already on its way does nothing.
+  let frame = 0, stopped = false;
+  function scan() {
+    if (stopped) return;
+    const want = new Map(), roots = [];
+    for (const root of document.querySelectorAll(dialogs)) if (root.checkVisibility()) roots.push([root, 'dialog']);
+    if (cardLevel < 100) for (const root of document.querySelectorAll(asks)) if (root.checkVisibility()) roots.push([root, 'ask']);
+    for (const [root, kind] of roots) dress(root, kind, want);
+    // Marks change only where they need to, so nothing flickers.
+    const names = ['data-wh-veil', 'data-wh-clear', 'data-wh-tint', 'data-wh-pin'];
+    for (const [node] of marked) if (!want.has(node)) { for (const n of names) node.removeAttribute(n); marked.delete(node); }
+    for (const [node, [name, kind]] of want) {
+      if (!first.has(node)) first.set(node, getComputedStyle(node).backgroundColor);
+      if (node.getAttribute(name) !== kind) { for (const n of names) if (n !== name) node.removeAttribute(n); node.setAttribute(name, kind); }
+      marked.set(node, name);
+    }
+    looks.disconnect();
+    for (const [root] of roots) looks.observe(root, { childList: true, subtree: true });
+  }
+  function later() { if (stopped) return; clearTimeout(soon); soon = setTimeout(() => { frame = requestAnimationFrame(scan); }, 120); }
+  const portals = new MutationObserver(later);
+  portals.observe(document.body, { childList: true });
+  for (const host of document.querySelectorAll('body > [data-base-ui-portal], body > [data-radix-portal], body > [data-portal], #portal-root')) portals.observe(host, { childList: true });
+  function tick() {
+    idle = requestIdleCallback(() => {
+      if (document.querySelector(asks)) scan();
+      timer = setTimeout(tick, 2000);
+    }, { timeout: 1000 });
+  }
+  const ended = event => { if (event.target instanceof Element && event.target.matches?.(dialogs)) later(); };
+  document.addEventListener('transitionend', ended, true);
+  later();
+  tick();
+  globalThis.whVeil = { stop() {
+    stopped = true;
+    clearTimeout(timer); clearTimeout(soon); cancelIdleCallback(idle); cancelAnimationFrame(frame);
+    portals.disconnect(); looks.disconnect();
+    document.removeEventListener('transitionend', ended, true);
+    for (const node of document.querySelectorAll('[data-wh-veil], [data-wh-clear], [data-wh-tint], [data-wh-pin]')) for (const n of ['data-wh-veil', 'data-wh-clear', 'data-wh-tint', 'data-wh-pin']) node.removeAttribute(n);
+    delete globalThis.whVeil;
+  } };
+})`;
+
   // The script runs in a world of its own, out of reach of the page's code.
-  function script(c, glass, bar, title, empty, panel) {
+  function script(c, glass, bar, title, empty, panel, coffee = 1, glassy = '0', meter = 0, slides = 0) {
     const state = pages.get(c);
-    const mode = [glass, bar, title, empty, panel].join('/');
+    const mode = [glass, bar, title, empty, panel, coffee, glassy, meter, slides].join('/');
     if (!state || state.mode === mode) return;
     state.mode = mode;
-    c.executeJavaScriptInIsolatedWorld(1907, [{ code: `${under}(${glass});${bars}(${bar});${scene}(${title});${flip}(${empty});${edge}(${panel})` }]).catch(() => {});
+    // Only the scripts whose own setting changed start over, so the others' marks stay
+    // put. A new page has none yet, and gets them all.
+    const parts = [[under, glass], [bars, bar], [scene, title], [flip, empty], [ends, empty], [edge, panel], [cup, coffee], [veil, glassy], [usage, meter], [slide, slides]];
+    const was = state.args || [], now = parts.map(([, arg]) => String(arg));
+    state.args = now;
+    const code = parts.filter((_, i) => was[i] !== now[i]).map(([body, arg]) => `${body}(${arg});`).join('');
+    if (code) c.executeJavaScriptInIsolatedWorld(1907, [{ code }]).catch(() => {});
   }
 
   // A click on the strip that moves the window, for the hidden spot in the title.
@@ -2679,24 +3765,35 @@ ${style(s)}
     // The app already listens for the press itself, and only one can. Windows also
     // tells of a press when it asks for a pointer shape or starts moving the
     // window. It may keep the release to itself, so the next sign of it will do.
-    let down = false;
-    const press = () => { if (!down) tell(1); down = true; };
+    let down = false, moving = false;
+    // Pointer moves only matter while a press is held, so they're heard only then. A hook
+    // is never removed from inside its own call; that waits a moment.
+    const moves = on => {
+      if (on && !moving && w.hookWindowMessage && !w.isDestroyed() && !w.isWindowMessageHooked(0x200)) { w.hookWindowMessage(0x200, ended); moving = true; }
+      else if (!on && moving) { moving = false; setTimeout(() => { if (!moving && !w.isDestroyed()) w.unhookWindowMessage(0x200); }, 0); }
+    };
+    const press = () => { if (!down) tell(1); down = true; moves(true); };
     const ended = () => {
       if (!down) return;
       down = false;
+      moves(false);
       setTimeout(() => { if (Date.now() - shifted > 300) tell(true); }, 0);
     };
     const hears = {
       0x20: (_, what) => { if (what.readUInt16LE(2) === 0xa1) what.readUInt16LE(0) === 2 ? press() : tell(1); },
       0x112: what => { if (what.readUInt16LE(0) === 0xf012) press(); },
       0xa2: wide => { if (wide.readUInt8(0) === 2) { press(); ended(); } },
-      0x215: ended, 0x200: ended, 0x202: ended, 0xa0: ended,
+      0x215: ended, 0x202: ended, 0xa0: ended,
     };
     const shift = () => { shifted = Date.now(); };
     w.on('move', shift);
     const mine = Object.keys(hears).map(Number).filter(id => w.hookWindowMessage && !w.isWindowMessageHooked(id));
     for (const id of mine) w.hookWindowMessage(id, hears[id]);
-    return () => { w.off('move', shift); for (const id of mine) w.unhookWindowMessage(id); };
+    return () => {
+      w.off('move', shift);
+      for (const id of mine) w.unhookWindowMessage(id);
+      if (moving) { moving = false; if (!w.isDestroyed()) w.unhookWindowMessage(0x200); }
+    };
   }
 
   // Windows draws the window's own buttons, as tall as Claude's title bar. Keep them in
@@ -2736,13 +3833,297 @@ ${style(s)}
     state.level = undefined;
   }
 
+  // A layout report, copied to the clipboard on request: how windows, views and
+  // pages are built, and which layers sit under a few points of the window. It reads
+  // no text, and addresses lose anything that looks like an id.
+  let reported = false;
+  const probe = `(() => {
+    const d = n => {
+      const s = getComputedStyle(n), b = n.getBoundingClientRect();
+      const data = [...n.attributes].filter(a => a.name.startsWith('data-') || a.name === 'role' || a.name === 'aria-modal')
+        .map(a => a.name + (/^(data-cds|data-testid|role|data-mode|data-variant|data-orientation|data-state|data-open|data-wh-[a-z]+|aria-modal)$/.test(a.name) && a.value.length < 40 ? '=' + a.value : '')).join(' ');
+      return n.tagName.toLowerCase() + (n.classList.length ? '.' + [...n.classList].slice(0, 10).join('.') : '') + (data ? ' [' + data + ']' : '') +
+        ' bg=' + s.backgroundColor + (s.backgroundImage !== 'none' ? ' img' : '') + (s.backdropFilter !== 'none' ? ' bf' : '') +
+        (s.opacity !== '1' ? ' op=' + s.opacity : '') + (s.position !== 'static' ? ' pos=' + s.position : '') +
+        ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + '@' + Math.round(b.left) + ',' + Math.round(b.top);
+    };
+    const out = ['  size ' + innerWidth + 'x' + innerHeight, '  html ' + d(document.documentElement), '  body ' + d(document.body), '  dframe-root ' + !!document.querySelector('.dframe-root')];
+    for (const [x, y] of [[0.5, 0.5], [0.5, 0.12], [0.3, 0.6], [0.75, 0.6], [0.5, 0.88]]) {
+      out.push('  point ' + x + ',' + y);
+      for (const n of document.elementsFromPoint(innerWidth * x, innerHeight * y).slice(0, 16)) out.push('    ' + d(n));
+    }
+    const side = document.querySelector('.dframe-sidebar > .dframe-sidebar-body');
+    if (side) {
+      const root = side.closest('.dframe-root'), b = side.getBoundingClientRect(), own = getComputedStyle(side);
+      out.push('  sidebar ' + d(root), '  sidebar body ' + d(side));
+      for (const part of ['::before', '::after']) {
+        const p = getComputedStyle(side, part);
+        out.push('  title' + part + ' content=' + (p.content === 'none' ? 'none' : 'set') + ' op=' + p.opacity + ' vis=' + p.visibility + ' pos=' + p.position + ' z=' + p.zIndex + ' clip=' + (p.clipPath === 'none' ? 'none' : 'set') + ' size=' + p.width + 'x' + p.height);
+      }
+      const x = b.left + parseFloat(own.paddingLeft) + 30, y = b.top + parseFloat(own.paddingTop) + 14;
+      out.push('  point title ' + Math.round(x) + ',' + Math.round(y));
+      for (const n of document.elementsFromPoint(x, y).slice(0, 12)) out.push('    ' + d(n));
+    }
+    // Sidebar rows, for row density: sizes and spacing only. Attribute names without
+    // values, and no text: a row's text is measured as a box, never read.
+    if (side) {
+      const sb = side.getBoundingClientRect(), px = v => Math.round(parseFloat(v) * 10) / 10;
+      const name = n => n.tagName.toLowerCase() + (n.classList.length ? '.' + [...n.classList].slice(0, 6).join('.') : '') +
+        ' [' + [...n.attributes].filter(a => a.name.startsWith('data-') || a.name === 'role' || a.name === 'aria-current').map(a => a.name === 'data-cds' || a.name === 'role' ? a.name + '=' + a.value.slice(0, 20) : a.name).join(' ') + ']';
+      const box = b => Math.round(b.width) + 'x' + Math.round(b.height) + '@' + Math.round(b.left - sb.left) + ',' + Math.round(b.top - sb.top);
+      const found = [...side.querySelectorAll('[data-row], li.sb-row, [data-testid="nav-pin-rows"] > *, [data-sidebar-group-label]')];
+      const rows = found.filter(n => { const b = n.getBoundingClientRect(); return b.height >= 14 && b.height <= 64 && b.width >= sb.width * 0.4 && b.bottom > sb.top && b.top < innerHeight && !found.some(o => o !== n && o.contains(n) && !o.matches('[data-testid="nav-pin-rows"] > *')); })
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).slice(0, 18);
+      out.push('  sidebar rows ' + rows.length + ' (sidebar body ' + Math.round(sb.width) + ' wide, padding ' + getComputedStyle(side).paddingLeft + ' / ' + getComputedStyle(side).paddingRight + ')');
+      let last = null;
+      for (const n of rows) {
+        const b = n.getBoundingClientRect(), c = getComputedStyle(n);
+        out.push('  row ' + name(n), '    box ' + box(b) + ' gap above ' + (last ? Math.round(b.top - last.bottom) : '-') + ' left ' + Math.round(b.left - sb.left) + ' right ' + Math.round(sb.right - b.right) +
+          ' pad ' + [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px).join('/') + ' margin ' + [c.marginTop, c.marginRight, c.marginBottom, c.marginLeft].map(px).join('/') +
+          ' font ' + px(c.fontSize) + ' line ' + (c.lineHeight === 'normal' ? 'normal' : px(c.lineHeight)) + ' radius ' + c.borderTopLeftRadius + ' bg ' + c.backgroundColor + (n.matches('[data-selected], [aria-current]:not([aria-current="false"])') ? ' selected' : ''));
+        last = b;
+        // The text, as a box only.
+        const walker = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          if (!t.nodeValue.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(t);
+          const tb = r.getBoundingClientRect();
+          if (tb.height) { out.push('    text box ' + Math.round(tb.height) + ' tall, ' + Math.round(tb.top - b.top) + ' below row top, ' + Math.round(b.bottom - tb.bottom) + ' above row bottom, starts ' + Math.round(tb.left - b.left) + ' in'); break; }
+        }
+        const icon = n.querySelector('svg, img');
+        if (icon) { const ib = icon.getBoundingClientRect(); out.push('    icon ' + Math.round(ib.width) + 'x' + Math.round(ib.height) + ' at ' + Math.round(ib.left - b.left) + ' in, ' + Math.round(ib.top - b.top) + ' down'); }
+        // Where a highlight could be drawn: the row's own layers and its first child's.
+        for (const [who, el] of [['row', n], ['child', n.firstElementChild]]) {
+          if (!el) continue;
+          for (const part of ['', '::before', '::after']) {
+            const p = getComputedStyle(el, part || null);
+            if (part && p.content === 'none') continue;
+            if (!part && who === 'row') continue;
+            const paints = p.backgroundColor !== 'rgba(0, 0, 0, 0)' || p.backgroundImage !== 'none' || p.boxShadow !== 'none';
+            if (!part && !paints) continue;
+            out.push('    layer ' + who + (part || '') + ' ' + (part ? p.width + 'x' + p.height + ' inset ' + [p.top, p.right, p.bottom, p.left].join('/') + ' pos ' + p.position : box(el.getBoundingClientRect())) + ' radius ' + p.borderTopLeftRadius + ' bg ' + p.backgroundColor + (p.boxShadow !== 'none' ? ' shadow' : ''));
+          }
+        }
+      }
+    }
+    for (const n of [...document.querySelectorAll('[role=dialog], [role=alertdialog], .cds-dialog-card, [data-cds=AskUserQuestion], [data-ask-user-question]')].slice(0, 6)) out.push('  dialog ' + d(n));
+    // Dialogs: what the mod marked inside each, and what sits at its top-left corner,
+    // where a seam can show.
+    for (const n of [...document.querySelectorAll('[role=dialog], [role=alertdialog], .cds-dialog-card')].filter(n => n.checkVisibility()).slice(0, 3)) {
+      const b = n.getBoundingClientRect();
+      out.push('  dialog marks ' + d(n));
+      const share = sel => [...n.querySelectorAll(sel)].map(k => Math.round(100 * k.offsetWidth * k.offsetHeight / Math.max(1, n.offsetWidth * n.offsetHeight)) + '%').join(',') || 'none';
+      out.push('    holds approval ' + share('[data-approval-prompt], [data-approval-card-root]') + ', inner card ' + share('.cds-dialog-card') + (n.closest('[data-approval-prompt], [data-approval-card-root]') ? ', inside approval' : ''));
+      for (const k of [...n.querySelectorAll('[data-wh-veil], [data-wh-clear], [data-wh-tint], [data-wh-pin]')].slice(0, 20)) out.push('    mark ' + d(k));
+      for (const [x, y] of [[3, 3], [14, 14], [14, 60], [b.width / 2, 3]]) {
+        out.push('    corner +' + Math.round(x) + ',+' + Math.round(y));
+        for (const k of document.elementsFromPoint(b.left + x, b.top + y).slice(0, 8)) {
+          const c = getComputedStyle(k);
+          out.push('      ' + d(k) + ' radius ' + c.borderTopLeftRadius + (c.boxShadow !== 'none' ? ' shadow' : '') + (parseFloat(c.borderTopWidth) || parseFloat(c.borderLeftWidth) ? ' border ' + c.borderTopWidth + '/' + c.borderLeftWidth + ' ' + c.borderTopColor : '') + (c.outlineStyle !== 'none' ? ' outline' : ''));
+        }
+      }
+    }
+    // The title in the top bar: its element and font, never its text.
+    const heads = [...document.querySelectorAll('[data-chat-header], [data-owns-header-title-row], [data-chat-title-row-lifted], .dframe-chrome-title-slot, [data-title-lead], [data-testid="session-title-split"]')];
+    const worded = [...new Set(heads.flatMap(h => [h, ...h.querySelectorAll('*')]))].filter(k => [...k.childNodes].some(t => t.nodeType === 3 && t.nodeValue.trim()) && k.checkVisibility()).slice(0, 10);
+    out.push('  title area ' + heads.length + ' holders, ' + worded.length + ' with words');
+    for (const k of worded) {
+      const c = getComputedStyle(k);
+      if (!k.matches('[data-cds="Icon"], .sr-only')) for (let up = k.parentElement, i = 0; up && i < 4 && !up.matches('[data-chat-header], .dframe-chrome-title-slot'); up = up.parentElement, i++) out.push('      up ' + d(up));
+      out.push('    words ' + d(k) + ' font ' + c.fontFamily.split(',')[0].trim() + ' ' + c.fontSize + ' ' + c.fontWeight + ' in ' + (k.closest('[data-chat-header]') ? 'chat-header' : k.closest('.dframe-chrome-title-slot') ? 'chrome-title' : k.closest('[data-title-lead]') ? 'title-lead' : 'other'));
+    }
+    const chipNow = document.querySelector('[data-wh-usage]');
+    out.push('  usage chip ' + (chipNow ? (chipNow.checkVisibility() ? 'shown' : 'hidden') + (/%/.test(chipNow.textContent) ? ', figure from ' + (globalThis.whUsageLast?.from || '?') + ', limit ' + (globalThis.whUsageLast?.period || 'unnamed') + (globalThis.whUsageLast?.resets ? ', reset read' : ', no reset') : ', no figure') + (globalThis.whUsageLast?.from === 'words' && globalThis.whUsageLast.drawn != null ? ', ring ' + (Math.abs(globalThis.whUsageLast.drawn - globalThis.whUsageLast.p) <= 2 ? 'agrees' : 'differs') : '') : 'absent') + ', wheel ' + (document.querySelector('.dframe-sidebar button[data-base-ui-click-trigger]:has([data-ring-arc])') ? 'found' : 'missing'));
+    const masked = v => '"' + (v || '').replace(/\\d/g, '#').slice(0, 90) + '"';
+    const wheelNow = document.querySelector('.dframe-sidebar button:has([data-ring-arc])');
+    out.push('  usage words wheel ' + masked(wheelNow?.getAttribute('aria-label')) + ' title ' + masked(wheelNow?.getAttribute('title')));
+    for (const tip of [...document.querySelectorAll('[role="tooltip"]')].slice(0, 2)) out.push('  usage words tooltip ' + masked(tip.textContent));
+    const reply = document.querySelector('[data-cds="AssistantMessage"], .font-claude-response, [data-reply-scope]');
+    if (reply) {
+      const rc = getComputedStyle(reply);
+      out.push('  reply font ' + rc.fontFamily.split(',')[0].trim() + ' response-var ' + (rc.getPropertyValue('--font-claude-response').trim().split(',')[0] || 'unset') + ' reply-face ' + (document.documentElement.getAttribute('data-reply-face') || 'none') + (reply.closest('[data-epitaxy-transcript-region]') ? ' in epitaxy' : '') + (reply.closest('[data-claude-chat-column]') ? ' in chat column' : '') + ' on ' + d(reply));
+    }
+    const notice = '[data-cds="Banner"]:is(.dframe-content-banner *, [data-epitaxy-behind-title-bar] *):not([data-approval-prompt], [data-approval-prompt] *, [data-epitaxy-transcript-region] *)';
+    for (const n of [...document.querySelectorAll('[data-cds="Banner"], .cds-banner')].slice(0, 4)) {
+      out.push('  notice ' + d(n) + (n.matches(notice) ? ' styled' : ' not styled'));
+      for (let up = n.parentElement, i = 0; up && i < 4; up = up.parentElement, i++) out.push('    up ' + d(up));
+    }
+    for (const p of [...document.querySelectorAll('[data-pane-root]')].slice(0, 2)) {
+      const b = p.getBoundingClientRect();
+      out.push('  panel strip +40,+20 of ' + d(p));
+      for (const k of document.elementsFromPoint(b.left + 40, b.top + 20).slice(0, 8)) out.push('    ' + d(k));
+    }
+    // What paints each band down a side panel, from the top of the window.
+    const sideBox = document.querySelector('[data-side-session-pane] [data-cds="ChatComposer"]');
+    for (let k = sideBox, n = 0; k && n < 16; k = k.parentElement, n++) {
+      const c = getComputedStyle(k), r = k.getBoundingClientRect();
+      const after = [...(k.parentElement?.children || [])].filter(x => x !== k && x.compareDocumentPosition(k) & 2).map(x => Math.round(x.getBoundingClientRect().height)).join('/');
+      out.push('  side foot ' + d(k) + ' bottom ' + Math.round(r.bottom) + ' pad ' + c.paddingBottom + ' margin ' + c.marginBottom + ' gap ' + c.rowGap + (after ? ' then ' + after : ''));
+      if (k.hasAttribute('data-side-session-pane')) break;
+    }
+    // The foot of the side chat's panel: everything there that paints, found by where it
+    // sits rather than by a hit test, which skips layers that let clicks through.
+    const sideShell = document.querySelector('[data-side-session-pane]')?.closest('.tiles-shell');
+    if (sideShell) {
+      const r = sideShell.getBoundingClientRect(), fx = r.left + r.width / 2;
+      for (const fy of [r.bottom - 4, r.bottom - 12]) {
+        let found = 0;
+        const chain = [];
+        for (let k = sideShell.parentElement; k && k !== document.documentElement; k = k.parentElement) chain.push(k);
+        for (const k of [...chain, sideShell, ...sideShell.querySelectorAll('*')]) {
+          if (found >= 12) break;
+          const b = k.getBoundingClientRect();
+          if (!(b.width && b.left <= fx && b.right >= fx && b.top <= fy && b.bottom >= fy)) continue;
+          for (const part of ['', '::before', '::after']) {
+            const c = getComputedStyle(k, part || null);
+            if (part && (c.content === 'none' || c.content === 'normal')) continue;
+            const bg = c.backgroundColor, clear = bg === 'rgba(0, 0, 0, 0)' || bg.endsWith('/ 0)');
+            if (clear && c.backgroundImage === 'none' && c.boxShadow === 'none' && c.backdropFilter === 'none') continue;
+            found++;
+            out.push('  side bottom y' + Math.round(fy) + ' ' + d(k) + part + ' bg=' + bg + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' shadow=' + (c.boxShadow === 'none' ? 'none' : c.boxShadow.slice(0, 70)) + ' blur=' + c.backdropFilter + ' clicks=' + c.pointerEvents + ' z=' + c.zIndex);
+          }
+        }
+        if (!found) out.push('  side bottom y' + Math.round(fy) + ' nothing painted');
+      }
+      // How the gap under the side panel is made, and the layers painted over it.
+      const sidePanel = sideShell.querySelector('[data-pane-root]');
+      for (const k of [sidePanel, sideShell, sideShell.parentElement, sideShell.parentElement?.parentElement]) {
+        if (!k) continue;
+        const c = getComputedStyle(k), b = k.getBoundingClientRect();
+        out.push('  side gap ' + d(k) + ' bottom ' + Math.round(b.bottom) + ' margin-b ' + c.marginBottom + ' pad-b ' + c.paddingBottom + ' border-b ' + c.borderBottomWidth + ' ' + c.borderBottomColor + ' radius ' + c.borderRadius + ' outline ' + c.outlineStyle + ' ' + c.outlineWidth + ' height ' + c.height + ' flex ' + c.flex + ' display ' + c.display + ' opacity ' + c.opacity + ' filter ' + c.filter + ' mask ' + (c.maskImage || 'none').slice(0, 40) + ' inline "' + (k.getAttribute('style') || '').slice(0, 120) + '"');
+      }
+      for (const k of [document.querySelector('.dframe-content-inner'), document.querySelector('main.dframe-content')]) {
+        if (!k) continue;
+        for (const part of ['::before', '::after']) {
+          const c = getComputedStyle(k, part);
+          if (c.content === 'none' || c.content === 'normal') continue;
+          out.push('  side gap layer ' + d(k) + part + ' inset ' + c.top + '/' + c.right + '/' + c.bottom + '/' + c.left + ' size ' + c.width + 'x' + c.height + ' bg ' + c.backgroundColor + ' opacity ' + c.opacity + ' mask ' + (c.maskImage || 'none').slice(0, 60) + ' clip ' + c.clipPath.slice(0, 60) + ' display ' + c.display + ' z ' + c.zIndex);
+        }
+      }
+    }
+    // The column under the side chat's message box: who sets its padding.
+    const col = document.querySelector('[data-side-session-pane] .code-column-padding[data-approval-hotkey-scope]');
+    if (!col) out.push('  side column none');
+    else {
+      const pb = col.style.getPropertyValue('padding-bottom'), pbe = col.style.getPropertyValue('padding-block-end'), pad = col.style.getPropertyValue('padding');
+      const inner = ['[data-approval-prompt]', '[data-approval-card-root]', '.epitaxy-approval-card'].map(q => {
+        const n = col.querySelector(q);
+        return q + '=' + (n ? Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height) : 'no');
+      }).join(' ');
+      out.push('  side column pad ' + getComputedStyle(col).paddingBottom + ' inline ' + (pb || pbe || pad ? JSON.stringify(pb || pbe || pad) + ' ' + (col.style.getPropertyPriority(pb ? 'padding-bottom' : pbe ? 'padding-block-end' : 'padding') || 'normal') : 'none') +
+        ' styled ' + JSON.stringify((col.getAttribute('style') || '').replace(/[^-a-z0-9:;. %()]/gi, '').slice(0, 160)) + ' rule ' + col.matches(':not(:has([data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card))') + ' ' + inner);
+      for (const k of [...col.children].slice(0, 6)) out.push('  side column child ' + d(k));
+    }
+    for (const box of [...document.querySelectorAll('[data-cds="ChatComposer"]')].slice(0, 3)) out.push('  composer ' + d(box) + (box.closest('[data-cds-dock-masked]') ? ' dock-masked' : ''));
+    const asks = '[data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card';
+    for (const card of [...document.querySelectorAll(asks)].filter(n => !n.parentElement?.closest(asks)).slice(0, 3)) {
+      out.push('  approval ' + d(card) + ' filter=' + getComputedStyle(card).backdropFilter);
+      let shown = 0;
+      for (const part of card.querySelectorAll('*')) {
+        if (shown >= 8 || getComputedStyle(part).backgroundColor === 'rgba(0, 0, 0, 0)') continue;
+        out.push('    painted ' + d(part)); shown++;
+      }
+    }
+    for (const p of [...document.querySelectorAll('[data-pane-root]')].filter(p => p.getBoundingClientRect().width > 0).slice(0, 2)) {
+      const b = p.getBoundingClientRect(), x = b.left + b.width / 2;
+      const painted = k => { const c = getComputedStyle(k); return !/^rgba\\(0, 0, 0, 0\\)$|\\/ 0\\)$/.test(c.backgroundColor) || c.backgroundImage !== 'none' || c.backdropFilter !== 'none'; };
+      for (const y of [4, 18, 32, b.top + 4, b.top + 20, b.top + 40, b.top + 60, b.top + 90, b.top + 200, b.bottom - 140, b.bottom - 110, b.bottom - 90, b.bottom - 60, b.bottom - 30, b.bottom - 12, b.bottom - 5, b.bottom - 1]) {
+        const stack = document.elementsFromPoint(x, y), hits = stack.filter(painted).slice(0, 3);
+        for (const k of stack.slice(0, 14)) for (const part of ['::before', '::after']) {
+          const c = getComputedStyle(k, part);
+          if (c.content !== 'none' && c.content !== 'normal' && (!/^rgba\\(0, 0, 0, 0\\)$/.test(c.backgroundColor) || c.backgroundImage !== 'none')) out.push('  panel band y' + Math.round(y) + ' layer ' + part + ' of ' + d(k) + ' bg=' + c.backgroundColor + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' ' + c.position + ' inset ' + c.inset);
+        }
+        if (!hits.length) out.push('  panel band y' + Math.round(y) + ' nothing painted');
+        for (const hit of hits) { const c = getComputedStyle(hit); out.push('  panel band y' + Math.round(y) + ' ' + d(hit) + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' blur=' + c.backdropFilter); }
+      }
+      for (const k of document.elementsFromPoint(b.right - 30, 18).slice(0, 4)) out.push('  panel end y18 ' + d(k));
+      for (const k of document.elementsFromPoint(b.right - 30, b.top + 20).slice(0, 4)) out.push('  panel end y' + Math.round(b.top + 20) + ' ' + d(k));
+    }
+    for (const t of [...document.querySelectorAll('[data-pane-root] [role="tab"], [data-pane-tabs] [role="tab"], [data-pane-tabs] > *')].slice(0, 4)) {
+      out.push('  file tab ' + d(t));
+      for (const k of [...t.querySelectorAll('*')].filter(k => getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)').slice(0, 4)) out.push('    painted ' + d(k));
+      for (let up = t.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) out.push('    up ' + d(up));
+    }
+    // Where usage figures live: meters and rings outside the conversation, and labels
+    // that mention a limit, usage or a reset, their values only.
+    out.push('  usage sources');
+    const where = n => n.closest('.dframe-sidebar') ? 'sidebar' : n.closest('[data-cds="ChatComposer"], [data-chat-input-container], .epitaxy-prompt-input') ? 'composer' : n.closest('[role="tooltip"]') ? 'tooltip' : n.closest('[role="menu"]') ? 'menu' : 'other';
+    for (const n of [...document.querySelectorAll('.urm, [role="meter"], [role="progressbar"], [data-ring-arc]')].filter(n => !n.closest('[data-epitaxy-transcript-region], [data-claude-chat-column], [data-testid="chat-column-body"]')).slice(0, 8)) {
+      out.push('    meter ' + where(n) + ' ' + d(n) + ' now=' + n.getAttribute('aria-valuenow') + ' max=' + n.getAttribute('aria-valuemax'));
+      for (let up = n.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) out.push('      up ' + d(up));
+    }
+    for (const n of [...document.querySelectorAll('[aria-label], [title], [aria-valuetext]')].slice(0, 4000)) {
+      if (n.closest('[data-epitaxy-transcript-region], [data-claude-chat-column], [data-testid="chat-column-body"]')) continue;
+      for (const name of ['aria-label', 'title', 'aria-valuetext']) {
+        const v = n.getAttribute(name);
+        if (v && /5[-\\s]hour|limit|resets?\\b|usage/i.test(v) && v.length < 80) out.push('    label ' + where(n) + ' ' + name + '="' + v + '" on ' + d(n));
+      }
+    }
+    // An open usage card: what holds it and where Claude places it, for moving it.
+    for (const n of [...document.querySelectorAll('[role="dialog"], [role="tooltip"], [data-side], [data-popup-open], [data-open]')].filter(n => /5[-\\s]hour|resets?\\b/i.test(n.textContent) && n.textContent.length < 600 && !n.closest('[data-claude-chat-column], [data-epitaxy-transcript-region]')).slice(0, 3)) {
+      const s = n.style;
+      out.push('    card ' + d(n) + ' inline=' + [s.position, s.top, s.left, s.transform].filter(Boolean).join('|'));
+      for (let up = n.parentElement, i = 0; up && i < 3 && up !== document.body; up = up.parentElement, i++) out.push('      up ' + d(up) + ' inline=' + [up.style.position, up.style.top, up.style.left, up.style.transform].filter(Boolean).join('|'));
+    }
+    const usageChip = document.querySelector('[data-wh-usage]');
+    out.push('    indicator ' + (usageChip && usageChip.style.display !== 'none' ? 'shown' : 'hidden'));
+    out.push('  page scans (now ' + Math.round(performance.now()) + 'ms)');
+    for (const line of globalThis.whScans || []) out.push('    ' + line);
+    // Question cards: what holds them, what is in them, and what paints them.
+    const approve = '[data-approval-prompt], [data-approval-card-root]';
+    for (const n of [...document.querySelectorAll('[data-cds=AskUserQuestion], [data-ask-user-question], [data-ask-user-input-banner]')].slice(0, 4)) {
+      const s = getComputedStyle(n);
+      out.push('  card ' + d(n), '    inside approval=' + !!n.closest(approve) + ' holds approval=' + n.querySelectorAll(approve).length +
+        ' inside another card=' + !!n.parentElement?.closest('[data-cds=AskUserQuestion], [data-ask-user-question]') +
+        ' border=' + s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor + ' shadow=' + (s.boxShadow === 'none' ? 'none' : s.boxShadow.slice(0, 90)) + ' outline=' + s.outlineStyle);
+      for (let up = n.parentElement, i = 0; up && i < 6 && up !== document.body; up = up.parentElement, i++) out.push('    up ' + d(up));
+      for (const k of [...n.querySelectorAll('*')].filter(k => { const c = getComputedStyle(k); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; }).slice(0, 8)) out.push('    in ' + d(k));
+    }
+    let k = 0;
+    for (const n of document.querySelectorAll('main *, [role=dialog] *')) {
+      if (k >= 16) break;
+      const s = getComputedStyle(n);
+      if (s.position === 'sticky' && n.offsetHeight && n.offsetHeight <= 60) { out.push('  sticky ' + d(n)); k++; }
+    }
+    for (const n of [...document.querySelectorAll('iframe')].slice(0, 6)) out.push('  iframe ' + d(n));
+    return out.join('\\n');
+  })()`;
+  async function report() {
+    const clean = u => { try { const x = new URL(u); return x.protocol + '//' + x.host + x.pathname.replace(/[0-9a-f]{8,}[0-9a-f-]*|\d{4,}/gi, ':id'); } catch { return '?'; } };
+    const out = ['Claude, Rethought layout report (layout only, no text)', 'version 0.168'];
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (w.isDestroyed()) continue;
+      out.push('window ' + w.id + ' bg=' + w.getBackgroundColor() + ' page=' + clean(w.webContents.getURL()));
+      { const o = w.getBounds(), c = w.getContentBounds(); out.push('  inside ' + c.width + 'x' + c.height + ' outside ' + o.width + 'x' + o.height + ' material ' + (w.getBackgroundMaterial?.() ?? '?')); }
+      const walk = (view, depth) => {
+        for (const v of view.children || []) {
+          let bg = '?';
+          try { bg = v.getBackgroundColor ? v.getBackgroundColor() : '?'; } catch {}
+          out.push('  '.repeat(depth) + 'view ' + JSON.stringify(v.getBounds()) + ' bg=' + bg + ' page=' + (v.webContents ? clean(v.webContents.getURL()) : '-'));
+          walk(v, depth + 1);
+        }
+      };
+      try { walk(w.contentView, 1); } catch {}
+    }
+    for (const c of webContents.getAllWebContents()) {
+      if (c.isDestroyed() || !isPage(c)) continue;
+      out.push('page ' + clean(c.getURL()) + (ownerOf(c) ? '' : ' (no window)'));
+      try { for (const f of c.mainFrame.framesInSubtree) if (f !== c.mainFrame) out.push('  frame ' + clean(f.url)); } catch {}
+      out.push(await c.executeJavaScriptInIsolatedWorld(1907, [{ code: probe }]).catch(() => '  probe failed'));
+    }
+    try { electron.clipboard.writeText(out.join('\n')); } catch {}
+  }
+
   function glaze(w) {
     if (closed || !settings || w.isDestroyed()) return;
     let state = windows.get(w);
     if (!state) {
       // Claude repaints its window color on its own. Remember what it asks for
       // and keep the window clear.
-      state = { native: w.setBackgroundColor, color: w.getBackgroundColor(), material: 'system' };
+      // Electron's own method, from the window's class: a copy of the mod that is still
+      // shutting down may have left its stand-in on the window itself.
+      const classes = Object.getPrototypeOf(w)?.setBackgroundColor;
+      state = { native: typeof classes === 'function' ? classes : w.setBackgroundColor, color: w.getBackgroundColor(), material: 'system' };
       windows.set(w, state);
       const held = state;
       state.hold = color => { held.color = color; };
@@ -2761,21 +4142,55 @@ ${style(s)}
     } catch {}
   }
 
+  // Claude draws some cards, such as its questions, in frames of their own, out of
+  // reach of the page's styles. Each frame gets a small style of its own.
+  const framed = s => s && s.see && s.box < 100
+    ? `form.elicit { background-color: color-mix(in srgb, var(--surface-2) ${s.box}%, transparent) !important; }` : '';
+  function dress(f, text) {
+    try {
+      if (!f || f.detached || f === f.top) return;
+      f.executeJavaScript(`(t => { let e = document.getElementById('wh-framed'); if (!t) return void e?.remove(); if (!e) { e = document.createElement('style'); e.id = 'wh-framed'; (document.head || document.documentElement).append(e); } if (e.textContent !== t) e.textContent = t; })(${JSON.stringify(text)})`).catch(() => {});
+    } catch {}
+  }
+  function frames(c, text) {
+    try { for (const f of c.mainFrame.framesInSubtree) dress(f, text); } catch {}
+  }
+
+  // With Windows' Transparency effects off, dialogs and menus are solid. The blur behind dialogs stays. Older Electron versions don't say, and
+  // count as on.
+  const thin = () => nativeTheme.prefersReducedTransparency === true;
+  let thinNow = false;
+  const seen = s => !thinNow || !s.see ? s : { ...s, menuOpacity: 100, dialogOpacity: 100, solidMenus: true };
+  function rethin() {
+    if (closed || !settings || thin() === thinNow) return;
+    thinNow = thin();
+    for (const c of [...pages.keys()]) apply(c);
+  }
+
   function apply(c) {
     if (closed || !settings || c.isDestroyed()) return;
+    const now = seen(settings);
     if (!isPage(c)) {
       const w = [...windows.keys()].find(w => !w.isDestroyed() && w.webContents === c);
       if (w) swap(c, ground);
       return;
     }
-    swap(c, css(settings));
-    script(c, settings.see ? settings.menus ? 2 : 1 : 0, settings.bars, settings.title && settings.logo && settings.mascot ? settings.speed : 0, settings.empty ? 1 : 0, settings.panel ? 1 : 0);
-    // Claude can load its page before attaching it to a window. Look again for
-    // a short while, and stop as soon as it has one.
+    swap(c, css(now));
+    frames(c, framed(now));
+    script(c, now.see ? now.menus && !now.solidMenus ? 2 : 1 : 0, now.bars, now.title && now.logo && now.mascot ? now.speed : 0, now.empty ? 1 : 0, now.panel ? 1 : 0, 1, now.see ? `[${now.dialog ? now.dialogOpacity : 100},${now.box}]` : '0', now.empty && now.usage ? 1 : 0, now.title && now.slide ? now.speed : 0);
+    own(c);
+  }
+
+  // Claude can load its page before attaching it to a window. Look for the window for a
+  // short while, and stop as soon as there is one. The page's own styles are in already,
+  // so only what belongs to the window waits for it.
+  function own(c) {
+    if (closed || !settings || c.isDestroyed()) return;
     const state = pages.get(c), w = ownerOf(c);
+    if (!state) return;
     clearTimeout(state.timer);
     if (!w) {
-      if (state.tries++ < 240) state.timer = setTimeout(() => apply(c), 250);
+      if (state.tries++ < 240) state.timer = setTimeout(() => own(c), 250);
       return;
     }
     state.tries = 0;
@@ -2791,8 +4206,13 @@ ${style(s)}
     if (closed || pages.has(c) || c.isDestroyed()) return;
     const state = { turn: 0, tries: 0, mode: '0/0/0' };
     // A new document starts with none of our styles.
-    state.reset = () => { state.turn++; state.key = state.text = undefined; state.tries = 0; state.mode = '0/0/0'; };
+    state.reset = () => { state.turn++; state.key = state.text = undefined; state.tries = 0; state.mode = '0/0/0'; state.args = undefined; };
     state.ready = () => apply(c);
+    state.frame = (_, main, pid, rid) => {
+      if (main || closed || !settings || !isPage(c)) return;
+      try { dress(webFrameMain.fromId(pid, rid), framed(settings)); } catch {}
+    };
+    c.on('did-frame-finish-load', state.frame);
     pages.set(c, state);
     c.on('did-navigate', state.reset);
     c.on('dom-ready', state.ready);
@@ -2810,14 +4230,18 @@ ${style(s)}
     if (closed) return;
     app.off('web-contents-created', created);
     nativeTheme.off('updated', recolor);
+    nativeTheme.off('updated', rethin);
+    app.off('browser-window-focus', rethin);
     for (const [c, state] of pages) {
       clearTimeout(state.timer);
       if (c.isDestroyed()) continue;
       c.off('did-navigate', state.reset);
       c.off('dom-ready', state.ready);
       c.off('did-finish-load', state.ready);
+      c.off('did-frame-finish-load', state.frame);
+      if (isPage(c)) frames(c, '');
       if (state.key) c.removeInsertedCSS(state.key).catch(() => {});
-      script(c, 0, 0, 0, 0);
+      script(c, 0, 0, 0, 0, 0, 0);
     }
     closed = true;
     for (const [w, state] of windows) {
@@ -2841,10 +4265,11 @@ ${style(s)}
   socket.on('data', text => {
     const lines = (input + text).split('\n');
     input = lines.pop();
-    if (input.length > 128) return stop();
+    // A settings line is about 110 characters. Anything far longer isn't settings.
+    if (input.length > 4096) return stop();
     const line = lines.at(-1);
     if (line === undefined) return;
-    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])$/.exec(line);
+    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
     if (!m) return stop();
     settings = { material: m[1], sidebar: +m[2], chat: +m[3], weight: +m[4], size: +m[5],
       panel: m[6] === '1', warm: m[7] === '1', radius: +m[8], title: +m[9],
@@ -2853,15 +4278,22 @@ ${style(s)}
       mascot: m[15] === '1', cursor: m[16], speed: +m[17], menus: m[18] === '1', dialog: +m[19], menuOpacity: +m[20],
       dialogOpacity: +m[21], see: m[22] === '1', side: m[23] === '1',
       text: +m[24], popup: m[25] === '1',
-      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1' };
-    if (!settings.see) settings.sidebar = settings.chat = settings.menuOpacity = settings.dialogOpacity = settings.box = 100;
+      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1', compact: m[31] === '1', shimmer: m[32] === '1', codeOpacity: m[33] ? +m[33] : 100, page: m[34] ? +m[34] : 80, diagnose: m[35] === '1', usage: m[36] !== '0', slide: m[37] === '1' };
+    if (!settings.see) settings.sidebar = settings.chat = settings.menuOpacity = settings.dialogOpacity = settings.box = settings.codeOpacity = settings.page = 100;
+    thinNow = thin();
     for (const c of [...pages.keys()]) apply(c);
+    if (settings.diagnose && !reported) setTimeout(() => { if (!closed) report(); }, 5000);
+    reported = settings.diagnose;
   });
   socket.unref();
   app.on('web-contents-created', created);
   app.whenReady().then(() => {
     if (closed) return;
     nativeTheme.on('updated', recolor);
+    // Windows doesn't always say when Transparency effects changes. Coming back to
+    // the window looks again.
+    nativeTheme.on('updated', rethin);
+    app.on('browser-window-focus', rethin);
     const open = webContents.getAllWebContents();
     // With Claude open already, this can be an update. Let the version before
     // it clear up first, or it would take this one's marks away too.
@@ -2883,19 +4315,24 @@ std::string ReadSettings() {
                                                   : "system";
     auto color = WindhawkUtils::StringSetting::make(L"TitleColor");
     const bool clay = color.get() && std::wstring_view(color.get()) == L"clay";
-    auto logo = WindhawkUtils::StringSetting::make(L"CodeLogo");
-    const bool mascot = !logo.get() || std::wstring_view(logo.get()) != L"burst";
+    auto logo = WindhawkUtils::StringSetting::make(L"Logo");
+    const std::wstring_view logoName = logo.get() ? logo.get() : L"";
+    const bool hasLogo = logoName != L"none", mascot = logoName != L"none" && logoName != L"burst";
+    auto bars = WindhawkUtils::StringSetting::make(L"Scrollbars");
+    const std::wstring_view barsName = bars.get() ? bars.get() : L"";
+    const bool hideBars = barsName != L"claude" && barsName != L"larger", wideBars = barsName != L"claude" && barsName != L"autohide";
     auto caret = WindhawkUtils::StringSetting::make(L"TitleCursor");
     const std::wstring_view caretName = caret.get() ? caret.get() : L"";
     const char* cursor = caretName == L"bar" ? "bar" : caretName == L"none" ? "none" : "block";
+    auto switching = WindhawkUtils::StringSetting::make(L"TitleSwitch");
+    const bool slide = switching.get() && std::wstring_view(switching.get()) == L"slide";
     auto number = [](PCWSTR key, int low, int high) {
         return "/" + std::to_string(std::clamp(Wh_GetIntSetting(key), low, high));
     };
     return material + number(L"SidebarOpacity", 0, 100) +
-           number(L"ChatOpacity", 40, 100) + number(L"HeroWeight", 300, 800) +
-           number(L"HeroSize", 80, 160) + number(L"FloatingPanel", 0, 1) +
-           number(L"WarmColors", 0, 1) + number(L"ComposerRadius", 8, 28) + number(L"TitleSize", 0, 40) +
-           number(L"TitleLogo", 0, 1) + (clay ? "/1" : "/0") +
+           number(L"ChatOpacity", 40, 100) + "/400/115" + number(L"FloatingPanel", 0, 1) +
+           number(L"WarmColors", 0, 1) + number(L"ComposerRadius", 8, 28) + "/28" +
+           (hasLogo ? "/1" : "/0") + (clay ? "/1" : "/0") +
            number(L"FineSidebar", 0, 1) + number(L"BrandFont", 0, 1) +
            number(L"SerifHeadings", 0, 1) + (mascot ? "/1/" : "/0/") + cursor +
            number(L"TitleSpeed", 50, 200) +
@@ -2905,9 +4342,10 @@ std::string ReadSettings() {
            number(L"Transparency", 0, 1) +
            number(L"SidebarSerif", 0, 1) + number(L"SidebarText", 12, 18) +
            number(L"PopupSerif", 0, 1) +
-           number(L"AutoHideScrollbars", 0, 1) + number(L"LargerScrollbars", 0, 1) +
+           (hideBars ? "/1" : "/0") + (wideBars ? "/1" : "/0") +
            number(L"EmptyTitleBar", 0, 1) +
-           number(L"ComposerOpacity", 30, 100) + number(L"Borderless", 0, 1) + "\n";
+           number(L"ComposerOpacity", 30, 100) + number(L"Borderless", 0, 1) +
+           number(L"CompactMode", 0, 1) + number(L"Shimmer", 0, 1) + number(L"CodeOpacity", 30, 100) + number(L"PageOpacity", 30, 100) + number(L"Diagnostics", 0, 1) + number(L"PlanUsage", 0, 1) + (slide ? "/1" : "/0") + "\n";
 }
 
 bool RunInContext(void* isolate, Handle context, std::string_view text) {
@@ -2997,7 +4435,7 @@ void CloseChannel() {
 
 bool OpenChannel() {
     std::random_device random;
-    const auto name = "claude-reimagined-" + std::to_string(GetCurrentProcessId()) + "-" +
+    const auto name = "claude-rethought-" + std::to_string(GetCurrentProcessId()) + "-" +
                       std::to_string(random()) + "-" + std::to_string(random());
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_changed = CreateEventW(nullptr, FALSE, TRUE, nullptr);
