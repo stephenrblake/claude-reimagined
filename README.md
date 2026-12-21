@@ -2,7 +2,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -17,7 +17,7 @@ The mod has two halves, and you can use either one without the other:
 2. Install the mod in [Windhawk](https://windhawk.net/) and open Claude.
 3. If nothing changes, quit Claude fully, from the tray too, and reopen it.
 
-Saving settings updates open windows. If a page looks wrong, **Copy a layout report** copies how it's built, without any text, to help fix the mod. It copies 5 seconds after saving, so you can open a menu or hover something first.
+Saving settings updates open windows.
 
 - **Just the redesign:** turn off **Transparency**. Everything becomes solid, and the rest of the look stays.
 - **More or less glass:** change **Sidebar opacity** and **Chat opacity**. At 100, they're solid.

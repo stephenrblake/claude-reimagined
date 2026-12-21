@@ -2,7 +2,7 @@
 // @id              claude-rethought
 // @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         0.169
+// @version         1.0
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -16,7 +16,7 @@
 
 | Before | After |
 |:---:|:---:|
-| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-reimagined/main/screenshots/claude-rethought-dark.webp) |
+| [![The original Claude app in dark mode, with plain dark gray panels](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-original-dark.png) | [![The Claude app in dark mode, showing Claude Code with a colorful wallpaper visible through the sidebar, the conversation and the message box](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp)](https://raw.githubusercontent.com/stephenrblake/claude-rethought/main/screenshots/claude-rethought-dark.webp) |
 
 A redesign of the Claude app for Windows that looks more like Claude, with optional glass throughout. Unofficial, and not made by Anthropic.
 
@@ -31,7 +31,7 @@ The mod has two halves, and you can use either one without the other:
 2. Install the mod in [Windhawk](https://windhawk.net/) and open Claude.
 3. If nothing changes, quit Claude fully, from the tray too, and reopen it.
 
-Saving settings updates open windows. If a page looks wrong, **Copy a layout report** copies how it's built, without any text, to help fix the mod. It copies 5 seconds after saving, so you can open a menu or hover something first.
+Saving settings updates open windows.
 
 - **Just the redesign:** turn off **Transparency**. Everything becomes solid, and the rest of the look stays.
 - **More or less glass:** change **Sidebar opacity** and **Chat opacity**. At 100, they're solid.
@@ -279,9 +279,6 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   $description: Shows the plan usage from the sidebar's wheel and when it resets, read only from what Claude already shows. Click it for Claude's usage card. Needs the empty title bar.
   #! $showIf:
   #!   EmptyTitleBar: [true]
-- Diagnostics: false
-  $name: Copy a layout report
-  $description: Turn on and save while a page looks wrong. 5 seconds later, a report of how it's built is copied to the clipboard, to help fix the mod. It holds layout only, no text or content. Turn it off again afterwards.
 */
 // ==/WindhawkModSettings==
 
@@ -830,9 +827,6 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     return colors.get(color);
   }
   let gone = false, themed = '', grounds = [], skipped = 0;
-  // The last few looks, for the layout report: when, on which kind of page, how many
-  // pages were passed over as conversations, and how many parts were marked.
-  const scans = globalThis.whScans = [];
   function bare() {
     if (gone) return;
     skipped = 0;
@@ -914,8 +908,6 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
         }
       }
     }
-    scans.push(Math.round(performance.now()) + 'ms ' + (location.pathname.split('/')[1] || 'home') + (main ? '' : ' no-main') + ' passed ' + skipped + ' marked ' + keep.size);
-    if (scans.length > 10) scans.shift();
     for (const node of [...fills.keys()]) if (!keep.has(node)) { node.removeAttribute('data-wh-fill'); fills.delete(node); }
     for (const [node, parts] of fills) if (node.getAttribute('data-wh-fill') !== parts) node.setAttribute('data-wh-fill', parts);
     for (const line of lines) if (!kept.has(line)) { line.removeAttribute('data-wh-line'); lines.delete(line); }
@@ -3844,287 +3836,6 @@ ${style(s)}
     state.level = undefined;
   }
 
-  // A layout report, copied to the clipboard on request: how windows, views and
-  // pages are built, and which layers sit under a few points of the window. It reads
-  // no text, and addresses lose anything that looks like an id.
-  let reported = false;
-  const probe = `(() => {
-    const d = n => {
-      const s = getComputedStyle(n), b = n.getBoundingClientRect();
-      const data = [...n.attributes].filter(a => a.name.startsWith('data-') || a.name === 'role' || a.name === 'aria-modal')
-        .map(a => a.name + (/^(data-cds|data-testid|role|data-mode|data-variant|data-orientation|data-state|data-open|data-wh-[a-z]+|aria-modal)$/.test(a.name) && a.value.length < 40 ? '=' + a.value : '')).join(' ');
-      return n.tagName.toLowerCase() + (n.classList.length ? '.' + [...n.classList].slice(0, 10).join('.') : '') + (data ? ' [' + data + ']' : '') +
-        ' bg=' + s.backgroundColor + (s.backgroundImage !== 'none' ? ' img' : '') + (s.backdropFilter !== 'none' ? ' bf' : '') +
-        (s.opacity !== '1' ? ' op=' + s.opacity : '') + (s.position !== 'static' ? ' pos=' + s.position : '') +
-        ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + '@' + Math.round(b.left) + ',' + Math.round(b.top);
-    };
-    const out = ['  size ' + innerWidth + 'x' + innerHeight, '  html ' + d(document.documentElement), '  body ' + d(document.body), '  dframe-root ' + !!document.querySelector('.dframe-root')];
-    for (const [x, y] of [[0.5, 0.5], [0.5, 0.12], [0.3, 0.6], [0.75, 0.6], [0.5, 0.88]]) {
-      out.push('  point ' + x + ',' + y);
-      for (const n of document.elementsFromPoint(innerWidth * x, innerHeight * y).slice(0, 16)) out.push('    ' + d(n));
-    }
-    const side = document.querySelector('.dframe-sidebar > .dframe-sidebar-body');
-    if (side) {
-      const root = side.closest('.dframe-root'), b = side.getBoundingClientRect(), own = getComputedStyle(side);
-      out.push('  sidebar ' + d(root), '  sidebar body ' + d(side));
-      for (const part of ['::before', '::after']) {
-        const p = getComputedStyle(side, part);
-        out.push('  title' + part + ' content=' + (p.content === 'none' ? 'none' : 'set') + ' op=' + p.opacity + ' vis=' + p.visibility + ' pos=' + p.position + ' z=' + p.zIndex + ' clip=' + (p.clipPath === 'none' ? 'none' : 'set') + ' size=' + p.width + 'x' + p.height);
-      }
-      const x = b.left + parseFloat(own.paddingLeft) + 30, y = b.top + parseFloat(own.paddingTop) + 14;
-      out.push('  point title ' + Math.round(x) + ',' + Math.round(y));
-      for (const n of document.elementsFromPoint(x, y).slice(0, 12)) out.push('    ' + d(n));
-    }
-    // Sidebar rows, for row density: sizes and spacing only. Attribute names without
-    // values, and no text: a row's text is measured as a box, never read.
-    if (side) {
-      const sb = side.getBoundingClientRect(), px = v => Math.round(parseFloat(v) * 10) / 10;
-      const name = n => n.tagName.toLowerCase() + (n.classList.length ? '.' + [...n.classList].slice(0, 6).join('.') : '') +
-        ' [' + [...n.attributes].filter(a => a.name.startsWith('data-') || a.name === 'role' || a.name === 'aria-current').map(a => a.name === 'data-cds' || a.name === 'role' ? a.name + '=' + a.value.slice(0, 20) : a.name).join(' ') + ']';
-      const box = b => Math.round(b.width) + 'x' + Math.round(b.height) + '@' + Math.round(b.left - sb.left) + ',' + Math.round(b.top - sb.top);
-      const found = [...side.querySelectorAll('[data-row], li.sb-row, [data-testid="nav-pin-rows"] > *, [data-sidebar-group-label]')];
-      const rows = found.filter(n => { const b = n.getBoundingClientRect(); return b.height >= 14 && b.height <= 64 && b.width >= sb.width * 0.4 && b.bottom > sb.top && b.top < innerHeight && !found.some(o => o !== n && o.contains(n) && !o.matches('[data-testid="nav-pin-rows"] > *')); })
-        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).slice(0, 18);
-      out.push('  sidebar rows ' + rows.length + ' (sidebar body ' + Math.round(sb.width) + ' wide, padding ' + getComputedStyle(side).paddingLeft + ' / ' + getComputedStyle(side).paddingRight + ')');
-      let last = null;
-      for (const n of rows) {
-        const b = n.getBoundingClientRect(), c = getComputedStyle(n);
-        out.push('  row ' + name(n), '    box ' + box(b) + ' gap above ' + (last ? Math.round(b.top - last.bottom) : '-') + ' left ' + Math.round(b.left - sb.left) + ' right ' + Math.round(sb.right - b.right) +
-          ' pad ' + [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px).join('/') + ' margin ' + [c.marginTop, c.marginRight, c.marginBottom, c.marginLeft].map(px).join('/') +
-          ' font ' + px(c.fontSize) + ' line ' + (c.lineHeight === 'normal' ? 'normal' : px(c.lineHeight)) + ' radius ' + c.borderTopLeftRadius + ' bg ' + c.backgroundColor + (n.matches('[data-selected], [aria-current]:not([aria-current="false"])') ? ' selected' : ''));
-        last = b;
-        // The text, as a box only.
-        const walker = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
-        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-          if (!t.nodeValue.trim()) continue;
-          const r = document.createRange(); r.selectNodeContents(t);
-          const tb = r.getBoundingClientRect();
-          if (tb.height) { out.push('    text box ' + Math.round(tb.height) + ' tall, ' + Math.round(tb.top - b.top) + ' below row top, ' + Math.round(b.bottom - tb.bottom) + ' above row bottom, starts ' + Math.round(tb.left - b.left) + ' in'); break; }
-        }
-        const icon = n.querySelector('svg, img');
-        if (icon) { const ib = icon.getBoundingClientRect(); out.push('    icon ' + Math.round(ib.width) + 'x' + Math.round(ib.height) + ' at ' + Math.round(ib.left - b.left) + ' in, ' + Math.round(ib.top - b.top) + ' down'); }
-        // Where a highlight could be drawn: the row's own layers and its first child's.
-        for (const [who, el] of [['row', n], ['child', n.firstElementChild]]) {
-          if (!el) continue;
-          for (const part of ['', '::before', '::after']) {
-            const p = getComputedStyle(el, part || null);
-            if (part && p.content === 'none') continue;
-            if (!part && who === 'row') continue;
-            const paints = p.backgroundColor !== 'rgba(0, 0, 0, 0)' || p.backgroundImage !== 'none' || p.boxShadow !== 'none';
-            if (!part && !paints) continue;
-            out.push('    layer ' + who + (part || '') + ' ' + (part ? p.width + 'x' + p.height + ' inset ' + [p.top, p.right, p.bottom, p.left].join('/') + ' pos ' + p.position : box(el.getBoundingClientRect())) + ' radius ' + p.borderTopLeftRadius + ' bg ' + p.backgroundColor + (p.boxShadow !== 'none' ? ' shadow' : ''));
-          }
-        }
-      }
-    }
-    for (const n of [...document.querySelectorAll('[role=dialog], [role=alertdialog], .cds-dialog-card, [data-cds=AskUserQuestion], [data-ask-user-question]')].slice(0, 6)) out.push('  dialog ' + d(n));
-    // Dialogs: what the mod marked inside each, and what sits at its top-left corner,
-    // where a seam can show.
-    for (const n of [...document.querySelectorAll('[role=dialog], [role=alertdialog], .cds-dialog-card')].filter(n => n.checkVisibility()).slice(0, 3)) {
-      const b = n.getBoundingClientRect();
-      out.push('  dialog marks ' + d(n));
-      const share = sel => [...n.querySelectorAll(sel)].map(k => Math.round(100 * k.offsetWidth * k.offsetHeight / Math.max(1, n.offsetWidth * n.offsetHeight)) + '%').join(',') || 'none';
-      out.push('    holds approval ' + share('[data-approval-prompt], [data-approval-card-root]') + ', inner card ' + share('.cds-dialog-card') + (n.closest('[data-approval-prompt], [data-approval-card-root]') ? ', inside approval' : ''));
-      for (const k of [...n.querySelectorAll('[data-wh-veil], [data-wh-clear], [data-wh-tint], [data-wh-pin]')].slice(0, 20)) out.push('    mark ' + d(k));
-      for (const [x, y] of [[3, 3], [14, 14], [14, 60], [b.width / 2, 3]]) {
-        out.push('    corner +' + Math.round(x) + ',+' + Math.round(y));
-        for (const k of document.elementsFromPoint(b.left + x, b.top + y).slice(0, 8)) {
-          const c = getComputedStyle(k);
-          out.push('      ' + d(k) + ' radius ' + c.borderTopLeftRadius + (c.boxShadow !== 'none' ? ' shadow' : '') + (parseFloat(c.borderTopWidth) || parseFloat(c.borderLeftWidth) ? ' border ' + c.borderTopWidth + '/' + c.borderLeftWidth + ' ' + c.borderTopColor : '') + (c.outlineStyle !== 'none' ? ' outline' : ''));
-        }
-      }
-    }
-    // The title in the top bar: its element and font, never its text.
-    const heads = [...document.querySelectorAll('[data-chat-header], [data-owns-header-title-row], [data-chat-title-row-lifted], .dframe-chrome-title-slot, [data-title-lead], [data-testid="session-title-split"]')];
-    const worded = [...new Set(heads.flatMap(h => [h, ...h.querySelectorAll('*')]))].filter(k => [...k.childNodes].some(t => t.nodeType === 3 && t.nodeValue.trim()) && k.checkVisibility()).slice(0, 10);
-    out.push('  title area ' + heads.length + ' holders, ' + worded.length + ' with words');
-    for (const k of worded) {
-      const c = getComputedStyle(k);
-      if (!k.matches('[data-cds="Icon"], .sr-only')) for (let up = k.parentElement, i = 0; up && i < 4 && !up.matches('[data-chat-header], .dframe-chrome-title-slot'); up = up.parentElement, i++) out.push('      up ' + d(up));
-      out.push('    words ' + d(k) + ' font ' + c.fontFamily.split(',')[0].trim() + ' ' + c.fontSize + ' ' + c.fontWeight + ' in ' + (k.closest('[data-chat-header]') ? 'chat-header' : k.closest('.dframe-chrome-title-slot') ? 'chrome-title' : k.closest('[data-title-lead]') ? 'title-lead' : 'other'));
-    }
-    const chipNow = document.querySelector('[data-wh-usage]');
-    out.push('  usage chip ' + (chipNow ? (chipNow.checkVisibility() ? 'shown' : 'hidden') + (/%/.test(chipNow.textContent) ? ', figure from ' + (globalThis.whUsageLast?.from || '?') + ', limit ' + (globalThis.whUsageLast?.period || 'unnamed') + (globalThis.whUsageLast?.resets ? ', reset read' : ', no reset') : ', no figure') + (globalThis.whUsageLast?.from === 'words' && globalThis.whUsageLast.drawn != null ? ', ring ' + (Math.abs(globalThis.whUsageLast.drawn - globalThis.whUsageLast.p) <= 2 ? 'agrees' : 'differs') : '') : 'absent') + ', wheel ' + (document.querySelector('.dframe-sidebar button[data-base-ui-click-trigger]:has([data-ring-arc])') ? 'found' : 'missing'));
-    const masked = v => '"' + (v || '').replace(/\\d/g, '#').slice(0, 90) + '"';
-    const wheelNow = document.querySelector('.dframe-sidebar button:has([data-ring-arc])');
-    out.push('  usage words wheel ' + masked(wheelNow?.getAttribute('aria-label')) + ' title ' + masked(wheelNow?.getAttribute('title')));
-    for (const tip of [...document.querySelectorAll('[role="tooltip"]')].slice(0, 2)) out.push('  usage words tooltip ' + masked(tip.textContent));
-    const reply = document.querySelector('[data-cds="AssistantMessage"], .font-claude-response, [data-reply-scope]');
-    if (reply) {
-      const rc = getComputedStyle(reply);
-      out.push('  reply font ' + rc.fontFamily.split(',')[0].trim() + ' response-var ' + (rc.getPropertyValue('--font-claude-response').trim().split(',')[0] || 'unset') + ' reply-face ' + (document.documentElement.getAttribute('data-reply-face') || 'none') + (reply.closest('[data-epitaxy-transcript-region]') ? ' in epitaxy' : '') + (reply.closest('[data-claude-chat-column]') ? ' in chat column' : '') + ' on ' + d(reply));
-    }
-    const notice = '[data-cds="Banner"]:is(.dframe-content-banner *, [data-epitaxy-behind-title-bar] *):not([data-approval-prompt], [data-approval-prompt] *, [data-epitaxy-transcript-region] *)';
-    for (const n of [...document.querySelectorAll('[data-cds="Banner"], .cds-banner')].slice(0, 4)) {
-      out.push('  notice ' + d(n) + (n.matches(notice) ? ' styled' : ' not styled'));
-      for (let up = n.parentElement, i = 0; up && i < 4; up = up.parentElement, i++) out.push('    up ' + d(up));
-    }
-    for (const p of [...document.querySelectorAll('[data-pane-root]')].slice(0, 2)) {
-      const b = p.getBoundingClientRect();
-      out.push('  panel strip +40,+20 of ' + d(p));
-      for (const k of document.elementsFromPoint(b.left + 40, b.top + 20).slice(0, 8)) out.push('    ' + d(k));
-    }
-    // What paints each band down a side panel, from the top of the window.
-    const sideBox = document.querySelector('[data-side-session-pane] [data-cds="ChatComposer"]');
-    for (let k = sideBox, n = 0; k && n < 16; k = k.parentElement, n++) {
-      const c = getComputedStyle(k), r = k.getBoundingClientRect();
-      const after = [...(k.parentElement?.children || [])].filter(x => x !== k && x.compareDocumentPosition(k) & 2).map(x => Math.round(x.getBoundingClientRect().height)).join('/');
-      out.push('  side foot ' + d(k) + ' bottom ' + Math.round(r.bottom) + ' pad ' + c.paddingBottom + ' margin ' + c.marginBottom + ' gap ' + c.rowGap + (after ? ' then ' + after : ''));
-      if (k.hasAttribute('data-side-session-pane')) break;
-    }
-    // The foot of the side chat's panel: everything there that paints, found by where it
-    // sits rather than by a hit test, which skips layers that let clicks through.
-    const sideShell = document.querySelector('[data-side-session-pane]')?.closest('.tiles-shell');
-    if (sideShell) {
-      const r = sideShell.getBoundingClientRect(), fx = r.left + r.width / 2;
-      for (const fy of [r.bottom - 4, r.bottom - 12]) {
-        let found = 0;
-        const chain = [];
-        for (let k = sideShell.parentElement; k && k !== document.documentElement; k = k.parentElement) chain.push(k);
-        for (const k of [...chain, sideShell, ...sideShell.querySelectorAll('*')]) {
-          if (found >= 12) break;
-          const b = k.getBoundingClientRect();
-          if (!(b.width && b.left <= fx && b.right >= fx && b.top <= fy && b.bottom >= fy)) continue;
-          for (const part of ['', '::before', '::after']) {
-            const c = getComputedStyle(k, part || null);
-            if (part && (c.content === 'none' || c.content === 'normal')) continue;
-            const bg = c.backgroundColor, clear = bg === 'rgba(0, 0, 0, 0)' || bg.endsWith('/ 0)');
-            if (clear && c.backgroundImage === 'none' && c.boxShadow === 'none' && c.backdropFilter === 'none') continue;
-            found++;
-            out.push('  side bottom y' + Math.round(fy) + ' ' + d(k) + part + ' bg=' + bg + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' shadow=' + (c.boxShadow === 'none' ? 'none' : c.boxShadow.slice(0, 70)) + ' blur=' + c.backdropFilter + ' clicks=' + c.pointerEvents + ' z=' + c.zIndex);
-          }
-        }
-        if (!found) out.push('  side bottom y' + Math.round(fy) + ' nothing painted');
-      }
-      // How the gap under the side panel is made, and the layers painted over it.
-      const sidePanel = sideShell.querySelector('[data-pane-root]');
-      for (const k of [sidePanel, sideShell, sideShell.parentElement, sideShell.parentElement?.parentElement]) {
-        if (!k) continue;
-        const c = getComputedStyle(k), b = k.getBoundingClientRect();
-        out.push('  side gap ' + d(k) + ' bottom ' + Math.round(b.bottom) + ' margin-b ' + c.marginBottom + ' pad-b ' + c.paddingBottom + ' border-b ' + c.borderBottomWidth + ' ' + c.borderBottomColor + ' radius ' + c.borderRadius + ' outline ' + c.outlineStyle + ' ' + c.outlineWidth + ' height ' + c.height + ' flex ' + c.flex + ' display ' + c.display + ' opacity ' + c.opacity + ' filter ' + c.filter + ' mask ' + (c.maskImage || 'none').slice(0, 40) + ' inline "' + (k.getAttribute('style') || '').slice(0, 120) + '"');
-      }
-      for (const k of [document.querySelector('.dframe-content-inner'), document.querySelector('main.dframe-content')]) {
-        if (!k) continue;
-        for (const part of ['::before', '::after']) {
-          const c = getComputedStyle(k, part);
-          if (c.content === 'none' || c.content === 'normal') continue;
-          out.push('  side gap layer ' + d(k) + part + ' inset ' + c.top + '/' + c.right + '/' + c.bottom + '/' + c.left + ' size ' + c.width + 'x' + c.height + ' bg ' + c.backgroundColor + ' opacity ' + c.opacity + ' mask ' + (c.maskImage || 'none').slice(0, 60) + ' clip ' + c.clipPath.slice(0, 60) + ' display ' + c.display + ' z ' + c.zIndex);
-        }
-      }
-    }
-    // The column under the side chat's message box: who sets its padding.
-    const col = document.querySelector('[data-side-session-pane] .code-column-padding[data-approval-hotkey-scope]');
-    if (!col) out.push('  side column none');
-    else {
-      const pb = col.style.getPropertyValue('padding-bottom'), pbe = col.style.getPropertyValue('padding-block-end'), pad = col.style.getPropertyValue('padding');
-      const inner = ['[data-approval-prompt]', '[data-approval-card-root]', '.epitaxy-approval-card'].map(q => {
-        const n = col.querySelector(q);
-        return q + '=' + (n ? Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height) : 'no');
-      }).join(' ');
-      out.push('  side column pad ' + getComputedStyle(col).paddingBottom + ' inline ' + (pb || pbe || pad ? JSON.stringify(pb || pbe || pad) + ' ' + (col.style.getPropertyPriority(pb ? 'padding-bottom' : pbe ? 'padding-block-end' : 'padding') || 'normal') : 'none') +
-        ' styled ' + JSON.stringify((col.getAttribute('style') || '').replace(/[^-a-z0-9:;. %()]/gi, '').slice(0, 160)) + ' rule ' + col.matches(':not(:has([data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card))') + ' ' + inner);
-      for (const k of [...col.children].slice(0, 6)) out.push('  side column child ' + d(k));
-    }
-    for (const box of [...document.querySelectorAll('[data-cds="ChatComposer"]')].slice(0, 3)) out.push('  composer ' + d(box) + (box.closest('[data-cds-dock-masked]') ? ' dock-masked' : ''));
-    const asks = '[data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card';
-    for (const card of [...document.querySelectorAll(asks)].filter(n => !n.parentElement?.closest(asks)).slice(0, 3)) {
-      out.push('  approval ' + d(card) + ' filter=' + getComputedStyle(card).backdropFilter);
-      let shown = 0;
-      for (const part of card.querySelectorAll('*')) {
-        if (shown >= 8 || getComputedStyle(part).backgroundColor === 'rgba(0, 0, 0, 0)') continue;
-        out.push('    painted ' + d(part)); shown++;
-      }
-    }
-    for (const p of [...document.querySelectorAll('[data-pane-root]')].filter(p => p.getBoundingClientRect().width > 0).slice(0, 2)) {
-      const b = p.getBoundingClientRect(), x = b.left + b.width / 2;
-      const painted = k => { const c = getComputedStyle(k); return !/^rgba\\(0, 0, 0, 0\\)$|\\/ 0\\)$/.test(c.backgroundColor) || c.backgroundImage !== 'none' || c.backdropFilter !== 'none'; };
-      for (const y of [4, 18, 32, b.top + 4, b.top + 20, b.top + 40, b.top + 60, b.top + 90, b.top + 200, b.bottom - 140, b.bottom - 110, b.bottom - 90, b.bottom - 60, b.bottom - 30, b.bottom - 12, b.bottom - 5, b.bottom - 1]) {
-        const stack = document.elementsFromPoint(x, y), hits = stack.filter(painted).slice(0, 3);
-        for (const k of stack.slice(0, 14)) for (const part of ['::before', '::after']) {
-          const c = getComputedStyle(k, part);
-          if (c.content !== 'none' && c.content !== 'normal' && (!/^rgba\\(0, 0, 0, 0\\)$/.test(c.backgroundColor) || c.backgroundImage !== 'none')) out.push('  panel band y' + Math.round(y) + ' layer ' + part + ' of ' + d(k) + ' bg=' + c.backgroundColor + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' ' + c.position + ' inset ' + c.inset);
-        }
-        if (!hits.length) out.push('  panel band y' + Math.round(y) + ' nothing painted');
-        for (const hit of hits) { const c = getComputedStyle(hit); out.push('  panel band y' + Math.round(y) + ' ' + d(hit) + ' image=' + (c.backgroundImage === 'none' ? 'none' : 'set') + ' blur=' + c.backdropFilter); }
-      }
-      for (const k of document.elementsFromPoint(b.right - 30, 18).slice(0, 4)) out.push('  panel end y18 ' + d(k));
-      for (const k of document.elementsFromPoint(b.right - 30, b.top + 20).slice(0, 4)) out.push('  panel end y' + Math.round(b.top + 20) + ' ' + d(k));
-    }
-    for (const t of [...document.querySelectorAll('[data-pane-root] [role="tab"], [data-pane-tabs] [role="tab"], [data-pane-tabs] > *')].slice(0, 4)) {
-      out.push('  file tab ' + d(t));
-      for (const k of [...t.querySelectorAll('*')].filter(k => getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)').slice(0, 4)) out.push('    painted ' + d(k));
-      for (let up = t.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) out.push('    up ' + d(up));
-    }
-    // Where usage figures live: meters and rings outside the conversation, and labels
-    // that mention a limit, usage or a reset, their values only.
-    out.push('  usage sources');
-    const where = n => n.closest('.dframe-sidebar') ? 'sidebar' : n.closest('[data-cds="ChatComposer"], [data-chat-input-container], .epitaxy-prompt-input') ? 'composer' : n.closest('[role="tooltip"]') ? 'tooltip' : n.closest('[role="menu"]') ? 'menu' : 'other';
-    for (const n of [...document.querySelectorAll('.urm, [role="meter"], [role="progressbar"], [data-ring-arc]')].filter(n => !n.closest('[data-epitaxy-transcript-region], [data-claude-chat-column], [data-testid="chat-column-body"]')).slice(0, 8)) {
-      out.push('    meter ' + where(n) + ' ' + d(n) + ' now=' + n.getAttribute('aria-valuenow') + ' max=' + n.getAttribute('aria-valuemax'));
-      for (let up = n.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) out.push('      up ' + d(up));
-    }
-    for (const n of [...document.querySelectorAll('[aria-label], [title], [aria-valuetext]')].slice(0, 4000)) {
-      if (n.closest('[data-epitaxy-transcript-region], [data-claude-chat-column], [data-testid="chat-column-body"]')) continue;
-      for (const name of ['aria-label', 'title', 'aria-valuetext']) {
-        const v = n.getAttribute(name);
-        if (v && /5[-\\s]hour|limit|resets?\\b|usage/i.test(v) && v.length < 80) out.push('    label ' + where(n) + ' ' + name + '="' + v + '" on ' + d(n));
-      }
-    }
-    // An open usage card: what holds it and where Claude places it, for moving it.
-    for (const n of [...document.querySelectorAll('[role="dialog"], [role="tooltip"], [data-side], [data-popup-open], [data-open]')].filter(n => /5[-\\s]hour|resets?\\b/i.test(n.textContent) && n.textContent.length < 600 && !n.closest('[data-claude-chat-column], [data-epitaxy-transcript-region]')).slice(0, 3)) {
-      const s = n.style;
-      out.push('    card ' + d(n) + ' inline=' + [s.position, s.top, s.left, s.transform].filter(Boolean).join('|'));
-      for (let up = n.parentElement, i = 0; up && i < 3 && up !== document.body; up = up.parentElement, i++) out.push('      up ' + d(up) + ' inline=' + [up.style.position, up.style.top, up.style.left, up.style.transform].filter(Boolean).join('|'));
-    }
-    const usageChip = document.querySelector('[data-wh-usage]');
-    out.push('    indicator ' + (usageChip && usageChip.style.display !== 'none' ? 'shown' : 'hidden'));
-    out.push('  page scans (now ' + Math.round(performance.now()) + 'ms)');
-    for (const line of globalThis.whScans || []) out.push('    ' + line);
-    // Question cards: what holds them, what is in them, and what paints them.
-    const approve = '[data-approval-prompt], [data-approval-card-root]';
-    for (const n of [...document.querySelectorAll('[data-cds=AskUserQuestion], [data-ask-user-question], [data-ask-user-input-banner]')].slice(0, 4)) {
-      const s = getComputedStyle(n);
-      out.push('  card ' + d(n), '    inside approval=' + !!n.closest(approve) + ' holds approval=' + n.querySelectorAll(approve).length +
-        ' inside another card=' + !!n.parentElement?.closest('[data-cds=AskUserQuestion], [data-ask-user-question]') +
-        ' border=' + s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor + ' shadow=' + (s.boxShadow === 'none' ? 'none' : s.boxShadow.slice(0, 90)) + ' outline=' + s.outlineStyle);
-      for (let up = n.parentElement, i = 0; up && i < 6 && up !== document.body; up = up.parentElement, i++) out.push('    up ' + d(up));
-      for (const k of [...n.querySelectorAll('*')].filter(k => { const c = getComputedStyle(k); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0; }).slice(0, 8)) out.push('    in ' + d(k));
-    }
-    let k = 0;
-    for (const n of document.querySelectorAll('main *, [role=dialog] *')) {
-      if (k >= 16) break;
-      const s = getComputedStyle(n);
-      if (s.position === 'sticky' && n.offsetHeight && n.offsetHeight <= 60) { out.push('  sticky ' + d(n)); k++; }
-    }
-    for (const n of [...document.querySelectorAll('iframe')].slice(0, 6)) out.push('  iframe ' + d(n));
-    return out.join('\\n');
-  })()`;
-  async function report() {
-    const clean = u => { try { const x = new URL(u); return x.protocol + '//' + x.host + x.pathname.replace(/[0-9a-f]{8,}[0-9a-f-]*|\d{4,}/gi, ':id'); } catch { return '?'; } };
-    const out = ['Claude, Rethought layout report (layout only, no text)', 'version 0.169'];
-    for (const w of BrowserWindow.getAllWindows()) {
-      if (w.isDestroyed()) continue;
-      out.push('window ' + w.id + ' bg=' + w.getBackgroundColor() + ' page=' + clean(w.webContents.getURL()));
-      { const o = w.getBounds(), c = w.getContentBounds(); out.push('  inside ' + c.width + 'x' + c.height + ' outside ' + o.width + 'x' + o.height + ' material ' + (w.getBackgroundMaterial?.() ?? '?')); }
-      const walk = (view, depth) => {
-        for (const v of view.children || []) {
-          let bg = '?';
-          try { bg = v.getBackgroundColor ? v.getBackgroundColor() : '?'; } catch {}
-          out.push('  '.repeat(depth) + 'view ' + JSON.stringify(v.getBounds()) + ' bg=' + bg + ' page=' + (v.webContents ? clean(v.webContents.getURL()) : '-'));
-          walk(v, depth + 1);
-        }
-      };
-      try { walk(w.contentView, 1); } catch {}
-    }
-    for (const c of webContents.getAllWebContents()) {
-      if (c.isDestroyed() || !isPage(c)) continue;
-      out.push('page ' + clean(c.getURL()) + (ownerOf(c) ? '' : ' (no window)'));
-      try { for (const f of c.mainFrame.framesInSubtree) if (f !== c.mainFrame) out.push('  frame ' + clean(f.url)); } catch {}
-      out.push(await c.executeJavaScriptInIsolatedWorld(1907, [{ code: probe }]).catch(() => '  probe failed'));
-    }
-    try { electron.clipboard.writeText(out.join('\n')); } catch {}
-  }
-
   function glaze(w) {
     if (closed || !settings || w.isDestroyed()) return;
     let state = windows.get(w);
@@ -4281,7 +3992,7 @@ ${style(s)}
     if (input.length > 4096) return stop();
     const line = lines.at(-1);
     if (line === undefined) return;
-    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
+    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
     if (!m) return stop();
     settings = { material: m[1], sidebar: +m[2], chat: +m[3], weight: +m[4], size: +m[5],
       panel: m[6] === '1', warm: m[7] === '1', radius: +m[8], title: +m[9],
@@ -4290,12 +4001,10 @@ ${style(s)}
       mascot: m[15] === '1', cursor: m[16], speed: +m[17], menus: m[18] === '1', dialog: +m[19], menuOpacity: +m[20],
       dialogOpacity: +m[21], see: m[22] === '1', side: m[23] === '1',
       text: +m[24], popup: m[25] === '1',
-      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1', compact: m[31] === '1', shimmer: m[32] === '1', codeOpacity: m[33] ? +m[33] : 100, page: m[34] ? +m[34] : 80, diagnose: m[35] === '1', usage: m[36] !== '0', slide: m[37] === '1' };
+      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1', compact: m[31] === '1', shimmer: m[32] === '1', codeOpacity: m[33] ? +m[33] : 100, page: m[34] ? +m[34] : 80, usage: m[35] !== '0', slide: m[36] === '1' };
     if (!settings.see) settings.sidebar = settings.chat = settings.menuOpacity = settings.dialogOpacity = settings.box = settings.codeOpacity = settings.page = 100;
     thinNow = thin();
     for (const c of [...pages.keys()]) apply(c);
-    if (settings.diagnose && !reported) setTimeout(() => { if (!closed) report(); }, 5000);
-    reported = settings.diagnose;
   });
   socket.unref();
   app.on('web-contents-created', created);
@@ -4357,7 +4066,7 @@ std::string ReadSettings() {
            (hideBars ? "/1" : "/0") + (wideBars ? "/1" : "/0") +
            number(L"EmptyTitleBar", 0, 1) +
            number(L"ComposerOpacity", 30, 100) + number(L"Borderless", 0, 1) +
-           number(L"CompactMode", 0, 1) + number(L"Shimmer", 0, 1) + number(L"CodeOpacity", 30, 100) + number(L"PageOpacity", 30, 100) + number(L"Diagnostics", 0, 1) + number(L"PlanUsage", 0, 1) + (slide ? "/1" : "/0") + "\n";
+           number(L"CompactMode", 0, 1) + number(L"Shimmer", 0, 1) + number(L"CodeOpacity", 30, 100) + number(L"PageOpacity", 30, 100) + number(L"PlanUsage", 0, 1) + (slide ? "/1" : "/0") + "\n";
 }
 
 bool RunInContext(void* isolate, Handle context, std::string_view text) {
