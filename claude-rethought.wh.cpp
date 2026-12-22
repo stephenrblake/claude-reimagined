@@ -2899,9 +2899,17 @@ ${bubbles(s)}
 ${s.bare ? bare(s.see) : ''}
 ${s.fine ? fine(s.text) : ''}
 ${chosen}
-${s.see && !s.solidMenus ? `/* With Transparency, the open chat's clay highlight lets the glass through too.
-   With Windows' own transparency off there is no glass, and it would only look faded. */
-${picked} { --df-selected: color-mix(in srgb, #d97757 75%, transparent); }
+${s.see && !s.solidMenus ? `/* The white buttons on a next-step box and in the usage card are a light wash over the
+   glass instead, a little stronger than the plain buttons beside them. */
+html[data-dframe] :is([data-testid="next-step-chip"], [data-cds="Popover"]:has([role="meter"]) .cds-btn)[data-cds-variant="primary"]:not([data-approval-prompt] *):is(*, #wh) {
+  color: ${inkTone} !important;
+}
+html[data-dframe] :is([data-testid="next-step-chip"], [data-cds="Popover"]:has([role="meter"]) .cds-btn)[data-cds-variant="primary"]:not([data-approval-prompt] *) .cds-btn-paint:is(*, #wh) {
+  background-color: light-dark(#1f1e1d2e, #faf9f53d) !important;
+}
+html[data-dframe] :is([data-testid="next-step-chip"], [data-cds="Popover"]:has([role="meter"]) .cds-btn)[data-cds-variant="primary"]:not([data-approval-prompt] *):hover .cds-btn-paint:is(*, #wh) {
+  background-color: light-dark(#1f1e1d42, #faf9f557) !important;
+}
 ` : ''}${s.see && s.sidebar < 100 && !s.solidMenus ? `/* Dark mode over a light desktop: a soft shadow under the sidebar's light text
    keeps it readable without darkening the glass. */
 html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root:not([data-phone-sheet]) .dframe-sidebar {
@@ -2949,6 +2957,20 @@ html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]
   background: var(--wh-level, #3f9a5c);
   box-shadow: inset 0 0 0 0.5px light-dark(#14141333, #00000040);
 }
+/* The chip's tooltip, made like Claude's own, such as the Chat and Code switch's. */
+[data-wh-usage-tip] {
+  position: fixed; z-index: 130; pointer-events: none; box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px)); padding: 4px 8px;
+  border-radius: calc(0.375rem * var(--cds-rem-scale, 1));
+  font: 400 var(--cds-font-size-footnote, 13px)/16px var(--cds-font-sans, system-ui); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--cds-tooltip-fg, var(--cds-text-primary, ${inkTone}));
+  background: var(--cds-tooltip-bg, var(--cds-surface-popover, ${paperTone}));
+  box-shadow: 0 0 0 1px light-dark(#1414131a, #faf9f51a), 0 2px 6px light-dark(#1414131f, #00000059);
+  transform-origin: top; opacity: 0; scale: 0.98;
+  transition: opacity var(--cds-dur-snap, 100ms) var(--cds-ease-fade, ease-out), scale var(--cds-dur-snap, 100ms) var(--cds-ease-snap, ease-out);
+}
+[data-wh-usage-tip][data-shown] { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: reduce) { [data-wh-usage-tip] { transition: none; } }
 /* Sidebar rows: Chat's are as tall as Code's, and shorter with Compact mode. Both grow
    with the sidebar text size, which only applies with the refined sidebar; otherwise they
    follow Claude's own 14px. Claude sizes Code's rows from --df-row-h and Chat's on its
@@ -3801,7 +3823,26 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   chip.tabIndex = 0;
   chip.style.display = 'none';
   const root = document.documentElement;
-  root.append(chip);
+  // Its tooltip looks and waits like Claude's own, in place of the system's plain one.
+  const tip = document.createElement('div');
+  tip.setAttribute('data-wh-usage-tip', '');
+  tip.setAttribute('aria-hidden', 'true');
+  root.append(chip, tip);
+  let tipping = 0;
+  function hint(now) {
+    clearTimeout(tipping);
+    tipping = setTimeout(() => {
+      if (!tip.textContent || chip.style.display === 'none' || root.hasAttribute('data-wh-usage-open')) return;
+      const r = chip.getBoundingClientRect(), wide = tip.offsetWidth;
+      tip.style.top = Math.round(r.bottom + 5) + 'px';
+      tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - wide - 8, (r.left + r.right - wide) / 2))) + 'px';
+      tip.setAttribute('data-shown', '');
+    }, now ? 0 : 400);
+  }
+  const unhint = () => { clearTimeout(tipping); tip.removeAttribute('data-shown'); };
+  chip.addEventListener('pointerenter', () => hint(false));
+  chip.addEventListener('focus', () => { if (chip.matches(':focus-visible')) hint(true); });
+  for (const over of ['pointerleave', 'pointerdown', 'blur', 'keydown']) chip.addEventListener(over, unhint);
   // Claude's own usage card belongs to the plan wheel in the sidebar. The chip opens and
   // closes it with the wheel's own toggle, and places it under the chip while it's open.
   // Claude can put its own buttons in the title bar, such as the side panel's. The chip
@@ -3811,10 +3852,22 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     if (chip.style.display === 'none') return;
     chip.style.right = '';
     const b = chip.getBoundingClientRect(), wide = b.width;
+    // Whether any of a control shows beside the chip. One scrolled out of sight, such as a
+    // button far up the chat, still has a place on the page but is cut off by its scroller.
+    const shows = ([n, r]) => {
+      let top = r.top, bottom = r.bottom;
+      for (let up = n.parentElement; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowY === 'visible') continue;
+        const o = up.getBoundingClientRect();
+        top = Math.max(top, o.top); bottom = Math.min(bottom, o.bottom);
+        if (bottom <= b.top || top >= b.bottom || bottom <= top) return false;
+      }
+      return true;
+    };
     // Positions first, which is cheap; how visible a control is only for those in the way.
     const near = [...document.querySelectorAll(controls)].map(n => [n, n.getBoundingClientRect()])
       .filter(([, r]) => r.width && r.bottom > b.top && r.top < b.bottom && r.left < b.right)
-      .filter(([n]) => n.checkVisibility?.({ visibilityProperty: true }) !== false).map(([, r]) => r);
+      .filter(([n]) => n.checkVisibility?.({ visibilityProperty: true }) !== false).filter(shows).map(([, r]) => r);
     let edge = b.right;
     for (let tries = near.length; tries > 0; tries--) {
       const hit = near.find(r => r.left < edge && r.right > edge - wide);
@@ -3825,8 +3878,12 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   }
   // The chip first steps aside from any of Claude's controls, then the card follows it.
   function place() { avoid(); card(); }
-  let placing = 0;
-  const replace = () => { cancelAnimationFrame(placing); placing = requestAnimationFrame(place); };
+  // A panel can still be moving when it's announced, so look again once it has settled.
+  let placing = 0, settled = 0;
+  const replace = () => {
+    cancelAnimationFrame(placing); placing = requestAnimationFrame(place);
+    clearTimeout(settled); settled = setTimeout(place, 600);
+  };
   const panes = new MutationObserver(replace);
   for (const frame of document.querySelectorAll('.dframe-root')) panes.observe(frame, { attributes: true });
   addEventListener('resize', replace);
@@ -3980,14 +4037,15 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     if (percent !== null) Object.assign(last, { p: percent, period, scope, resets, day, dayAt, from: 'words', drawn });
     else if (drawn !== null) Object.assign(last, { p: drawn, period, scope: null, resets: null, day: null, dayAt: 0, from: 'ring', drawn });
     else if ((last.resets && now > last.resets) || (last.dayAt && now > last.dayAt + 86400000)) Object.assign(last, { p: null, period: null, resets: null, day: null, dayAt: 0, from: '' });
-    if (last.p === null) { chip.style.display = 'none'; return; }
+    if (last.p === null) { chip.style.display = 'none'; unhint(); return; }
     const until = last.resets && last.resets > now ? last.resets : null;
     const covers = last.scope && !/^all\\b/i.test(last.scope) ? ' \u00b7 ' + last.scope : '';
     const limit = named(last.period) + (last.scope ? ' \u00b7 ' + last.scope : '') + ' limit';
     const used = Math.min(100, Math.max(0, Number(last.p) || 0));
     chip.style.setProperty('--wh-level', used <= 30 ? '#3f9a5c' : used <= 75 ? 'color-mix(in oklch, #d4a72c ' + ((used - 30) / 0.45).toFixed(1) + '%, #3f9a5c)' : 'color-mix(in oklch, #d1453b ' + ((used - 75) / 0.25).toFixed(1) + '%, #d4a72c)');
     chip.textContent = 'Usage ' + last.p + '%' + (last.period ? ' (' + last.period.toLowerCase() + covers + ')' : '') + (until ? ' \\u00b7 ' + due(until) : last.day ? ' \\u00b7 Resets ' + last.day : '');
-    chip.title = until ? limit + ' Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' Resets ' + last.day : '') : '';
+    tip.textContent = until ? limit + ' \\u00b7 Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' \\u00b7 Resets ' + last.day : '') : '';
+    chip.setAttribute('aria-label', chip.textContent + (tip.textContent ? '. ' + tip.textContent : ''));
     chip.style.display = '';
     place();
   }
@@ -3999,14 +4057,16 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   timer = setInterval(scan, 30000);
   scan();
   globalThis.whUsage = { stop() {
-    clearInterval(timer); clearTimeout(lazy);
+    clearInterval(timer); clearTimeout(lazy); clearTimeout(settled);
     layers.disconnect();
     panes.disconnect();
     cancelAnimationFrame(placing);
     removeEventListener('resize', replace);
     removeEventListener('click', follow);
     let_go();
+    clearTimeout(tipping);
     chip.remove();
+    tip.remove();
     root.style.removeProperty('--wh-usage-r');
     root.style.removeProperty('--wh-usage-y');
     delete globalThis.whUsage;
