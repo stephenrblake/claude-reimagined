@@ -122,10 +122,11 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   - acrylic: Acrylic (blurs the windows behind)
   - mica: Mica (tinted by the wallpaper)
   - tabbed: Mica Alt (stronger wallpaper tint)
-- ColorTone: classic
+- ColorTone: auto
   $name: Color tone
   $description: The colors of the app in light and dark mode. With transparency on, they tint the glass.
   $options:
+  - auto: Automatic (Classic, unless you had turned Warm colors off)
   - classic: Classic (Anthropic's ivory and near-black)
   - medium: Medium (oat and brown-gray)
   - warm: Warm (cream and cocoa)
@@ -4893,6 +4894,15 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   }).catch(stop);
 })LIVE";
 
+const char* ToneCode(std::wstring_view name, std::wstring_view oldWarmColors) {
+    return name == L"claude"    ? "/0"
+           : name == L"classic" ? "/1"
+           : name == L"medium"  ? "/2"
+           : name == L"warm"    ? "/3"
+           : oldWarmColors == L"0" ? "/0"
+                                   : "/1";
+}
+
 std::string ReadSettings() {
     auto setting = WindhawkUtils::StringSetting::make(L"Glass");
     const std::wstring_view chosen = setting.get() ? setting.get() : L"";
@@ -4914,8 +4924,11 @@ std::string ReadSettings() {
     auto switching = WindhawkUtils::StringSetting::make(L"TitleSwitch");
     const bool slide = switching.get() && std::wstring_view(switching.get()) == L"slide";
     auto toned = WindhawkUtils::StringSetting::make(L"ColorTone");
-    const std::wstring_view toneName = toned.get() ? toned.get() : L"";
-    const char* tone = toneName == L"claude" ? "/0" : toneName == L"medium" ? "/2" : toneName == L"warm" ? "/3" : "/1";
+    // Versions before Color tone had a Warm colors switch, and Windhawk keeps its value.
+    // As text, off is "0" and a new install has nothing. Anyone who chose off keeps
+    // Claude's own colors until they pick a tone.
+    auto warmColors = WindhawkUtils::StringSetting::make(L"WarmColors");
+    const char* tone = ToneCode(toned.get() ? toned.get() : L"", warmColors.get() ? warmColors.get() : L"");
     auto number = [](PCWSTR key, int low, int high) {
         return "/" + std::to_string(std::clamp(Wh_GetIntSetting(key), low, high));
     };
