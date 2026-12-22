@@ -53,7 +53,7 @@ Choose the title's color, logo, cursor and animation speed. The animations stay 
 - **Anthropic Sans everywhere** replaces the Windows system font.
 - **Serif sidebar**, **Serif menus and dialogs** and **Serif headings in replies** use Anthropic Serif, each with its own switch. Only the headings start on.
 - The open chat's title is set in Anthropic Serif.
-- **Warm colors** uses Claude's ivory tones in place of plain white and gray, and softer text in dark mode.
+- **Color tone** replaces plain white and gray with Anthropic's ivory and near-black, or something warmer: oat and brown-gray, or cream and cocoa. Each has a light and a dark version.
   When nothing is see-through, because Transparency or Windows' Transparency effects are off, it tunes the colors as a set, like Claude's earlier design: the sidebar a step darker than the chat, warm ink for the sidebar, replies and title, and warm borders and menus.
 
 The mod uses the fonts that come with the Claude app. For serif replies, choose the serif chat font in Claude's own settings.
@@ -122,9 +122,14 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   - acrylic: Acrylic (blurs the windows behind)
   - mica: Mica (tinted by the wallpaper)
   - tabbed: Mica Alt (stronger wallpaper tint)
-- WarmColors: true
-  $name: Warm colors
-  $description: Uses Claude's ivory tones in place of plain white and gray.
+- ColorTone: classic
+  $name: Color tone
+  $description: The colors of the app in light and dark mode. With transparency on, they tint the glass.
+  $options:
+  - classic: Classic (Anthropic's ivory and near-black)
+  - medium: Medium (oat and brown-gray)
+  - warm: Warm (cream and cocoa)
+  - claude: Claude's own (white and gray)
 - FloatingPanel: true
   $name: Raised chat panel
   $description: Sets the chat in its own panel, with a rounded corner beside the sidebar.
@@ -372,10 +377,38 @@ constexpr char kLive[] = R"LIVE(function (electron, socket) {
       return (u.protocol === 'app:' && u.host === 'localhost') || u.origin === 'https://claude.ai';
     } catch { return false; }
   };
+  // The color tones, each as [light, dark]. Classic is built on Anthropic's published
+  // colors: #faf9f5, #e8e6dc, #141413 and #d97757. "ink" is for menus and boxes, "soft" and
+  // "quiet" for smaller text, "wait", "done" and "rest" for the project sidebar's marks.
+  const tones = [null, {
+    side: ['#f0eee6', '#141413'], chat: ['#faf9f5', '#1c1c1a'], paper: ['#fefdfb', '#292926'],
+    sheet: ['#f4f1e9', '#292926'], ask: ['#f1ede3', '#292926'], field: ['#fffefb', '#44443f'],
+    bubble: ['#e8e6dc', '#31312d'], glassy: ['#b59c6640', '#ecdcb824'],
+    text: ['#141413', '#e8e6dc'], ink: ['#30302e', '#e8e6dc'], title: ['#30302e', '#dcd9ce'], soft: ['#5e5d59', '#b0aea5'],
+    name: ['#3d3d3a', '#c6c4ba'], quiet: ['#66645c', '#949289'], lit: ['#3d3d3a', '#f0eee6'], litQuiet: ['#66645c', '#cbc9c0'],
+    link: ['#b95532', '#d97757'], wait: ['#a86400', '#f5c04a'], done: ['#358a50', '#5fb87a'], rest: ['#77746c', '#a8a69e'],
+  }, {
+    side: ['#efe9dd', '#1b1715'], chat: ['#f9f5ef', '#26201d'], paper: ['#fefcf8', '#322b27'],
+    sheet: ['#f4eee5', '#322b27'], ask: ['#f1e9de', '#322b27'], field: ['#fffdf9', '#4d433d'],
+    bubble: ['#efe9dd', '#3a322d'], glassy: ['#b08a5c40', '#eccfb224'],
+    text: ['#302b27', '#eae3dd'], ink: ['#302b27', '#eae3dd'], title: ['#3a332e', '#dfd7d0'], soft: ['#655c54', '#b5aaa2'],
+    name: ['#3e3732', '#cac0b9'], quiet: ['#696058', '#9f938b'], lit: ['#3e3732', '#f1eae4'], litQuiet: ['#696058', '#cfc5be'],
+    link: ['#b65331', '#e28360'], wait: ['#a86400', '#f5c04a'], done: ['#358a50', '#5fb87a'], rest: ['#7a6f66', '#aca097'],
+  }, {
+    side: ['#ebdfcf', '#1d1412'], chat: ['#f7efe3', '#291d1a'], paper: ['#fdf9f1', '#372824'],
+    sheet: ['#f2e8da', '#372824'], ask: ['#efe4d4', '#372824'], field: ['#fffbf4', '#523e38'],
+    bubble: ['#ebdfcf', '#402e29'], glassy: ['#ad7f4f40', '#efc4ae24'],
+    text: ['#352a22', '#f0e2da'], ink: ['#352a22', '#f0e2da'], title: ['#40332c', '#e4d4cb'], soft: ['#64534a', '#bda69b'],
+    name: ['#433730', '#d2bdb3'], quiet: ['#675748', '#a88f85'], lit: ['#433730', '#f4e8e1'], litQuiet: ['#675748', '#d5c3ba'],
+    link: ['#a94b2a', '#e58763'], wait: ['#a35f00', '#f5c04a'], done: ['#2f8349', '#5fb87a'], rest: ['#7d6b5c', '#b39c91'],
+  }];
+  const toned = s => tones[s.warm] ? `html[data-dframe] { ${Object.entries(tones[s.warm]).map(([name, [light, dark]]) => `--wt-${name}: light-dark(${light}, ${dark});`).join(' ')} }` : '';
   // Colors that several rules share: the paper of menus and boxes, the warmer paper
   // of dialogs and of question cards, the text, and the hairline around floating parts.
-  const paperTone = 'light-dark(#fdfcf9, #2a2927)', sheetTone = 'light-dark(#f4f1e9, #2a2927)',
-    askTone = 'light-dark(#f1ede3, #2a2927)', inkTone = 'light-dark(#30302e, #e8e6dc)',
+  // Each has a color of its own for when the tone is Claude's own.
+  const paperTone = 'var(--wt-paper, light-dark(#fdfcf9, #2a2927))', sheetTone = 'var(--wt-sheet, light-dark(#f4f1e9, #2a2927))',
+    askTone = 'var(--wt-ask, light-dark(#f1ede3, #2a2927))', inkTone = 'var(--wt-ink, light-dark(#30302e, #e8e6dc))',
+    softTone = 'var(--wt-soft, light-dark(#5e5d59, #b0aea5))',
     edgeLine = 'var(--wh-edge, light-dark(#1414131a, #faf9f51f))';
   const holds = (view, c) => view.webContents === c || (view.children || []).some(v => holds(v, c));
   const ownerOf = c => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() &&
@@ -647,7 +680,7 @@ ${side}, ${side} .dframe-sidebar-body {
   --df-icon-size: 17px;
   --df-group-pt: 20px;
   --cds-text-primary: ${inkTone};
-  --cds-text-secondary: light-dark(#5e5d59, #b0aea5);
+  --cds-text-secondary: ${softTone};
   --cds-fill-ghost-hover: light-dark(#1414130d, #faf9f512);
   letter-spacing: 0.01em;
 }
@@ -702,8 +735,8 @@ ${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]:is(*
   background: var(--wh-mark) !important; box-shadow: none !important;
 }
 ${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]::before, ${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]::after { content: none !important; }
-${side} li.sb-row[data-wh-state="waiting"] { --wh-mark: light-dark(#d99a00, #f5c04a); }
-${side} li.sb-row[data-wh-state="unread"] { --wh-mark: light-dark(#3f9a5c, #5fb87a); }
+${side} li.sb-row[data-wh-state="waiting"] { --wh-mark: var(--wt-wait, light-dark(#a86400, #f5c04a)); }
+${side} li.sb-row[data-wh-state="unread"] { --wh-mark: var(--wt-done, light-dark(#3f9a5c, #5fb87a)); }
 ${side} li.sb-row[data-wh-state="failed"] { --wh-mark: light-dark(#c8372d, #ef6a5f); }
 /* Anything there for you is bold, like unread mail. */
 ${side} li.sb-row[data-wh-new]:not([data-selected]) [data-row-label]:is(*, #wh) { font-weight: 650; font-variation-settings: "wght" 650; }
@@ -758,7 +791,7 @@ ${side} li.sb-row[data-wh-state]:not([data-wh-working])[data-selected]:not([data
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh) { position: static; -webkit-mask: none; mask: none; }
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after, ${side} li.sb-row[data-wh-working="agents"] [data-row-decoration]:is(*, #wh)::after {
   content: "" !important; position: absolute; inset: auto; left: calc(50% - 2.1px); top: calc(50% - 2.1px); width: 4.2px; height: 4.2px;
-  border-radius: 50%; background: light-dark(#77746c, #a8a69e) !important; -webkit-mask: none; mask: none;
+  border-radius: 50%; background: var(--wt-rest, light-dark(#77746c, #a8a69e)) !important; -webkit-mask: none; mask: none;
   transform: rotate(0deg) translateY(-4.2px); animation: wh-agents 8s linear infinite !important;
 }
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after { transform: rotate(-120deg) translateY(-4.2px); animation-delay: -2.667s !important; }
@@ -2523,7 +2556,7 @@ ${menu} {
   --wh-menu: 1;
   --cds-surface-popover: ${paperTone};
   --cds-text-primary: ${inkTone};
-  --cds-text-secondary: light-dark(#5e5d59, #b0aea5);
+  --cds-text-secondary: ${softTone};
   --cds-fill-ghost-selected: light-dark(#1414130f, #faf9f517);
   --cds-border-line-muted: light-dark(#1f1e1d14, #faf9f50d);
   background-color: var(--cds-surface-popover);
@@ -2592,7 +2625,7 @@ ${calm} :is([data-cds="ChatComposer"], [data-code-composer-column], .epitaxy-tit
   const bubbles = s => `
 ${calm} [data-cds="UserMessage"] { --cds-message-bubble-radius: 14px; }
 ${s.warm ? `${calm} [data-cds="UserMessage"]:not([class*="bubble-hue"], [class*="bubble-hue"] *, [data-engine-style~="user-ink"] *) {
-  --cds-bg-user-message: ${s.see ? 'light-dark(#b59c6640, #ecdcb824)' : 'light-dark(#f0eee6, #322f2b)'} !important;
+  --cds-bg-user-message: var(--wt-${s.see ? 'glassy' : 'bubble'}) !important;
 }` : ''}
 ${s.see ? `/* Editing a message: the message box's color, but less of it. It lies on the chat's own
    color, so as much as the message box has would look solid. Its focus outline stays. */
@@ -2628,7 +2661,7 @@ ${calm} :is(.shadow-field-ring:has(> :is(input, textarea):focus), :is(input, tex
 /* Only those with a box of their own. The search line in a menu has none. With
    transparency on, the fill lets the glass through. */
 ${calm} :is(.shadow-field-ring:has(> :is(input, textarea):focus), :is(input, textarea).cds-input.bg-fill-field:focus):not(${asks}, [class*="bg-transparent"], [aria-invalid="true"], :has([aria-invalid="true"]), .shadow-field-invalid) {
-  background-color: ${see ? 'light-dark(#0000001a, #ffffff24)' : 'light-dark(#fffefb, #45433f)'} !important;
+  background-color: ${see ? 'light-dark(#0000001a, #ffffff24)' : 'var(--wt-field, light-dark(#fffefb, #45433f))'} !important;
 }
 ${calm} .shadow-field-ring:not(${asks}, :has([aria-invalid="true"]), .shadow-field-invalid) > :is(input, textarea):focus { outline-color: transparent !important; }
 ${calm} [data-tray]:not(${asks}) { --bar-edge-color: transparent !important; --cds-composer-ring: transparent !important; }
@@ -2785,8 +2818,7 @@ ${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) {
     }).join(', ') || 'none';
     const text = ['--wh-typed', '--wh-sweep'], logo = ['clip-path', 'background-size'];
     // The message box's paper at its own opacity, as one color for surfaces that take it.
-    const alpha = Math.round(s.box * 2.55).toString(16).padStart(2, '0');
-    const boxPaper = `light-dark(#fdfcf9${alpha}, #2a2927${alpha})`;
+    const boxPaper = `color-mix(in srgb, ${paperTone} ${s.box}%, transparent)`;
     // Replies, in Chat and in Code; the open chat's title, and the parts of it that are text.
     const replyIn = 'html[data-dframe] :is([data-epitaxy-transcript-region], [data-claude-chat-column])';
     const titleAll = ':is([data-testid="session-title-split"], [data-title-lead], [data-title-rename], [data-chat-header] .shell-title-start h2)';
@@ -2819,9 +2851,12 @@ ${s.serif ? `[data-claude-chat-column] :is(h1, h2):not([data-approval-prompt] *)
 }
 [data-claude-chat-column] h1:not([data-approval-prompt] *) { font-size: 26px !important; line-height: 1.25 !important; }
 [data-claude-chat-column] h2:not([data-approval-prompt] *) { font-size: 21px !important; line-height: 1.3 !important; }` : ''}
-${s.warm ? `html[data-dframe] .dframe-root {
-  --cds-surface-0: light-dark(#f0eee6, #1a1918) !important;
-  --cds-surface-1: light-dark(#faf9f5, #1f1e1d) !important;
+${s.warm ? `/* Claude sets its colors again inside each panel, so the tone goes there too. */
+html[data-dframe] .dframe-root, html[data-dframe] .dframe-root .cds-root:not(${approval}, ${approval} *) {
+  --cds-surface-0: var(--wt-side) !important;
+  --cds-surface-1: var(--wt-chat) !important;
+  --cds-surface-2: color-mix(in srgb, var(--wt-chat), var(--wt-paper)) !important;
+  --cds-surface-popover: var(--wt-paper) !important;
 }
 html[data-dframe] .dframe-root :is(.dframe-sidebar, main.dframe-content) {
   --df-web-sidebar-bg: var(--cds-surface-0) !important;
@@ -2829,52 +2864,54 @@ html[data-dframe] .dframe-root :is(.dframe-sidebar, main.dframe-content) {
 html[data-dframe]:not([data-cds-contrast="more"]) .cds-dialog-card { --cds-surface-popover: ${paperTone}; }
 /* Dark mode text: soft warm ivory in place of near-white, which glares. */
 html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) :is([data-epitaxy-transcript-region], [data-claude-chat-column]) {
-  --cds-text-primary: #e5e3da;
-  --cds-text-secondary: #b0aea5;
+  --cds-text-primary: var(--wt-text);
+  --cds-text-secondary: var(--wt-soft);
 }${s.see && s.sidebar < 100 && !s.solidMenus ? '' : `
 /* A solid sidebar's text is a step quieter than the chat's, in warm ink, like
    Claude's earlier design. Over glass it stays brighter, so it reads over the desktop. */
 ${calm} .dframe-root .dframe-sidebar, ${calm} .dframe-root .dframe-sidebar .dframe-sidebar-body {
-  --cds-text-primary: light-dark(#3d3d3a, #c3c2b7) !important;
-  --cds-text-secondary: light-dark(#73726c, #898781) !important;
+  --cds-text-primary: var(--wt-name) !important;
+  --cds-text-secondary: var(--wt-quiet) !important;
 }`}${s.see && !s.solidMenus ? '' : `
 /* Without real transparency (Transparency off, or Windows' Transparency effects off),
    the colors are tuned as a set: the sidebar and title strip a step darker than the
    chat, warm ink for text, and warm hairlines and popovers. */
 ${calm} .dframe-root {
-  --wh-tint: light-dark(#f0eee6, #161514) !important;
-  --cds-surface-0: light-dark(#f0eee6, #161514) !important;
-  --cds-surface-1: light-dark(#faf9f5, #1f1e1c) !important;
-  --df-bg-page: light-dark(#faf9f5, #1f1e1c) !important;
+  --wh-tint: var(--wt-side) !important;
+  --cds-surface-0: var(--wt-side) !important;
+  --cds-surface-1: var(--wt-chat) !important;
+  --df-bg-page: var(--wt-chat) !important;
   /* The ground under the message box and the row below it. */
-  --cds-page-bg: light-dark(#faf9f5, #1f1e1c) !important;
-  --cds-ground: light-dark(#faf9f5, #1f1e1c) !important;
-  --epitaxy-transcript-surface: light-dark(#faf9f5, #1f1e1c) !important;
-  --cds-scroll-fade-strip-color: light-dark(#faf9f5, #1f1e1c) !important;
-  --cds-surface-popover: light-dark(#fdfcf9, #292725) !important;
+  --cds-page-bg: var(--wt-chat) !important;
+  --cds-ground: var(--wt-chat) !important;
+  --epitaxy-transcript-surface: var(--wt-chat) !important;
+  --cds-scroll-fade-strip-color: var(--wt-chat) !important;
+  --cds-surface-popover: var(--wt-paper) !important;
   --cds-border-line: light-dark(#1f1e1d1a, #f0e6d417) !important;
   --cds-border-line-muted: light-dark(#1f1e1d0f, #f0e6d40d) !important;
-  --cds-text-muted: light-dark(#73726c, #8f8d85) !important;
+  --cds-text-muted: var(--wt-quiet) !important;
 }
-${calm} body { background: light-dark(#f0eee6, #161514) !important; }
-${calm} .dframe-root .dframe-sidebar { --wh-side: light-dark(#f0eee6, #161514) !important; }
-${calm} .dframe-root > main.dframe-content { --wh-strip: light-dark(#f0eee6, #161514) !important; }
-${calm} .dframe-root:not([data-engine-glass]) > main.dframe-content > .dframe-content-inner { background: light-dark(#faf9f5, #1f1e1c) content-box !important; }
+${calm} body { background: var(--wt-side) !important; }
+${calm} .dframe-root .dframe-sidebar { --wh-side: var(--wt-side) !important; }
+${calm} .dframe-root > main.dframe-content { --wh-strip: var(--wt-side) !important; }
+${calm} .dframe-root:not([data-engine-glass]) > main.dframe-content > .dframe-content-inner { background: var(--wt-chat) content-box !important; }
 /* The Code tab's replies get the same warm text as the Chat tab's. Code, links, diffs,
    approval cards and anything Claude colors on purpose keep their own colors. */
 ${calm} :is([data-epitaxy-transcript-region], [data-holds-transcript]) {
-  --cds-text-primary: light-dark(#262624, #e5e3da) !important;
-  --cds-text-secondary: light-dark(#5e5d59, #b0aea5) !important;
-  color: light-dark(#262624, #e5e3da);
+  --cds-text-primary: var(--wt-text) !important;
+  --cds-text-secondary: var(--wt-soft) !important;
+  color: var(--wt-text);
 }
 ${calm} :is([data-epitaxy-transcript-region], [data-holds-transcript]) :is(p, li, h1, h2, h3, h4, h5, td, th, strong, b, em, blockquote):not(pre *, code *, a, a *, .epitaxy-diff *, .epitaxy-fence *, ${approval} *, [style*="color"], [class*="danger"], [class*="warning"], [class*="error"], [class*="success"], [class*="accent"], [class*="link"]) {
-  color: light-dark(#262624, #e5e3da) !important;
+  color: var(--wt-text) !important;
 }
 /* The chat's title, a touch softer than the replies. */
 ${calm} :is(.epitaxy-titlebar, .dframe-chrome-title-slot) {
-  --cds-text-primary: light-dark(#30302e, #dcd9ce) !important;
-  color: light-dark(#30302e, #dcd9ce) !important;
-}`}` : ''}
+  --cds-text-primary: var(--wt-title) !important;
+  color: var(--wt-title) !important;
+}`}
+/* Links in replies, in the logo's clay, deep enough to read on each tone. */
+${replyIn} a:not([data-cds], ${approval} *) { --cds-text-accent: var(--wt-link); }` : ''}
 /* Tables in replies keep Claude's own lines, with no frame of ours, and get a tinted
    header and faint stripes. The outer cells get a little room, so text isn't flush
    against a tint. Inline code is tinted clay. */
@@ -2966,7 +3003,7 @@ ${calm} .cds-dialog:not(:has(${approval})) .cds-band[data-wh-pin] {
 /* The blur is there only once something is under the bar: it costs a pass of its own. */
 @keyframes wh-pin-blur { 0%, 1% { backdrop-filter: none; } 2%, 100% { backdrop-filter: blur(14px); } }
 html[data-dframe] [data-wh-pin]:not([data-approval-prompt], [data-approval-prompt] *) {
-  ${(s.dialog ? s.dialogOpacity : 100) < 100 ? `background-color: color-mix(in srgb, light-dark(#fffefb, #1b1a18) max(var(--wh-rest, 0%), var(--wh-pinned)), transparent) !important;
+  ${(s.dialog ? s.dialogOpacity : 100) < 100 ? `background-color: color-mix(in srgb, var(--wt-sheet, light-dark(#fffefb, #1b1a18)) max(var(--wh-rest, 0%), var(--wh-pinned)), transparent) !important;
   animation: wh-pinned linear both, wh-pin-blur linear both !important;
   animation-timeline: scroll(nearest block) !important;
   animation-range: 0px 32px !important;` : `background-color: ${sheetTone} !important;`}
@@ -3040,8 +3077,8 @@ html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root
   text-shadow: 0 0 2px rgb(0 0 0 / 0.7), 0 0 10px rgb(0 0 0 / 0.5);
 }
 html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root:not([data-phone-sheet]) .dframe-sidebar .dframe-sidebar-body {
-  --cds-text-primary: #f0eee6;
-  --cds-text-secondary: #cbc9c0;
+  --cds-text-primary: var(--wt-lit, #f0eee6);
+  --cds-text-secondary: var(--wt-litQuiet, #cbc9c0);
 }
 ${s.groups ? '' : `html[data-dframe] .dframe-sidebar :is([data-row][data-selected], .sb-row:is([aria-current], [data-chosen="true"])) { text-shadow: none; }`}` : ''}
 ${s.bars ? barred : ''}
@@ -3121,7 +3158,7 @@ ${calm} [data-cds-part="menu-group-label"]${heavy} { padding-block: 3px 1px; }
 ${calm} :is([role="separator"], .cds-menu-separator)${heavy} { margin-block: 3px; }
 }` : ''}
 ${s.dialog ? dialogs(s.dialog, s.dialogOpacity, !s.see || s.solidMenus) : ''}
-${s.see ? glass : 'html[data-dframe] body { background: light-dark(#f0eee6, #1a1918) !important; }'}
+${s.see ? glass : 'html[data-dframe] body { background: var(--wt-side, light-dark(#f0eee6, #1a1918)) !important; }'}
 ${s.title ? `/* The app's name, above the sidebar's own controls. The first layer is the
    logo. The second is the text, which shows as many letters of "Code" as have
    been typed, so a transition can type them or take them back at any point. */
@@ -3432,6 +3469,7 @@ html[data-dframe] .dframe-root:not([data-collapsed], [data-experiment], [data-ph
 ` : ''}`;
   };
   const css = s => `
+${toned(s)}
 html[data-dframe], html[data-dframe] body, html[data-dframe] .dframe-root:not([data-engine-glass]) {
   background: transparent !important;
 }
@@ -3442,7 +3480,7 @@ html[data-dframe] [data-sim-native-ground]:not(.code-window [data-sim-native-gro
 }
 /* The sidebar's color, set once for it and for the strip beside it, since
    Claude can give each of them its own idea of the same color. */
-html[data-dframe] .dframe-root { --wh-tint: ${s.warm ? 'light-dark(#f0eee6, #1a1918)' : 'var(--cds-surface-sidebar, color-mix(in srgb, var(--cds-surface-0) 50%, var(--cds-surface-1)))'}; }
+html[data-dframe] .dframe-root { --wh-tint: ${s.warm ? 'var(--wt-side)' : 'var(--cds-surface-sidebar, color-mix(in srgb, var(--cds-surface-0) 50%, var(--cds-surface-1)))'}; }
 ${s.warm ? '' : 'html[data-dframe][data-mode="dark"] .dframe-root { --wh-tint: var(--cds-surface-sidebar, color-mix(in srgb, var(--df-bg-page) 80%, black)); }'}
 html[data-dframe] .dframe-root:not([data-collapsed], [data-engine-glass]) .dframe-sidebar {
   /* A gradient, like the strip's. Those get a fine grain that a plain color lacks. */
@@ -4816,10 +4854,10 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     if (input.length > 4096) return stop();
     const line = lines.at(-1);
     if (line === undefined) return;
-    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
+    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([0-3])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
     if (!m) return stop();
     settings = { material: m[1], sidebar: +m[2], chat: +m[3], weight: +m[4], size: +m[5],
-      panel: m[6] === '1', warm: m[7] === '1', radius: +m[8], title: +m[9],
+      panel: m[6] === '1', warm: +m[7], radius: +m[8], title: +m[9],
       logo: m[10] === '1', clay: m[11] === '1', fine: m[12] === '1',
       sans: m[13] === '1', serif: m[14] === '1',
       mascot: m[15] === '1', cursor: m[16], speed: +m[17], menus: m[18] === '1', dialog: +m[19], menuOpacity: +m[20],
@@ -4875,12 +4913,15 @@ std::string ReadSettings() {
     const char* cursor = caretName == L"bar" ? "bar" : caretName == L"none" ? "none" : "block";
     auto switching = WindhawkUtils::StringSetting::make(L"TitleSwitch");
     const bool slide = switching.get() && std::wstring_view(switching.get()) == L"slide";
+    auto toned = WindhawkUtils::StringSetting::make(L"ColorTone");
+    const std::wstring_view toneName = toned.get() ? toned.get() : L"";
+    const char* tone = toneName == L"claude" ? "/0" : toneName == L"medium" ? "/2" : toneName == L"warm" ? "/3" : "/1";
     auto number = [](PCWSTR key, int low, int high) {
         return "/" + std::to_string(std::clamp(Wh_GetIntSetting(key), low, high));
     };
     return material + number(L"SidebarOpacity", 0, 100) +
            number(L"ChatOpacity", 40, 100) + "/400/115" + number(L"FloatingPanel", 0, 1) +
-           number(L"WarmColors", 0, 1) + number(L"ComposerRadius", 8, 28) + "/28" +
+           tone + number(L"ComposerRadius", 8, 28) + "/28" +
            (hasLogo ? "/1" : "/0") + (clay ? "/1" : "/0") +
            number(L"FineSidebar", 0, 1) + number(L"BrandFont", 0, 1) +
            number(L"SerifHeadings", 0, 1) + (mascot ? "/1/" : "/0/") + cursor +
