@@ -64,6 +64,7 @@ The mod uses the fonts that come with the Claude app. For serif replies, choose 
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
 - **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Click it for Claude's usage card. It needs the empty title bar.
+- **Project sidebar** gives each project in Code a color and a bigger heading, and marks each chat, on the left when it needs you, failed or finished, in bold until you've seen it, and on the right while Claude or only its agents are working.
 - **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
 - **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
 - **No outlines** replaces thin borders with soft shadows and faint fills.
@@ -105,7 +106,7 @@ The mod runs inside Claude's main process. Once Claude has started, it:
 - adds a style sheet to each page, and
 - runs small scripts for the title, Clawd and the usage indicator, kept apart from Claude's own scripts.
 
-Your settings reach these over a local pipe that only Claude, running as you, can open. Nothing is downloaded and nothing is sent anywhere: the usage indicator only reads what Claude already shows on screen. Turning the mod off or removing it undoes everything in the open windows.
+Your settings reach these over a local pipe that only Claude, running as you, can open. Nothing is downloaded and nothing is sent anywhere: the usage indicator only reads what Claude already shows on screen. To tell agents from replies, the project sidebar also reads whether each working chat is idle and has background work, from the data Claude has already loaded in its page. Turning the mod off or removing it undoes everything in the open windows.
 */
 // ==/WindhawkModReadme==
 
@@ -235,6 +236,9 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   #! $max: 18
   #! $showIf:
   #!   FineSidebar: [true]
+- ProjectSidebar: true
+  $name: Project sidebar
+  $description: In Code, gives each project a color and a bigger heading, lines its chats up under it, and marks each chat, on the left when it needs you, failed or finished, in bold until you've seen it, and on the right while Claude or only its agents are working.
 - CompactMode: true
   $name: Compact mode
   $description: Shorter rows and less space between groups in the sidebar, in popup and right-click menus, and in the floating session panel (Environment, Connectors, Outputs), so more fits.
@@ -653,9 +657,119 @@ ${side} [data-sidebar-group-label] {
   font-weight: 450;
 }
 `;
-  // The open chat or session, in solid clay with white text, the same in Chat and Code.
+  // Code's sidebar by project: a colored tile with the project's initial and a bigger name,
+  // its chats lined up under the name, and each chat's state under the tile. The marks
+  // (data-wh-hue, data-wh-letter, data-wh-state, data-wh-working, data-wh-new) come from the script "projects" below.
+  const hues = ['light-dark(#3f7cb0, #7fb0dc)', 'light-dark(#63793f, #a3b87c)', 'light-dark(#a8476a, #e08aa8)', 'light-dark(#75619f, #b3a1dc)',
+    'light-dark(#2f8079, #74bdb4)', 'light-dark(#96701c, #d9b35c)', 'light-dark(#5b6b85, #a2b1ca)', 'light-dark(#87564b, #cf9d90)'];
+  const grouped = size => `
+${side} [data-wh-letter] { --wh-in: 28px; }
+${hues.map((hue, i) => `${side} [data-wh-hue="${i}"] { --wh-hue: ${hue}; }`).join('\n')}
+/* The heading. */
+${side} [data-wh-letter] [data-sidebar-group-label] {
+  --df-group-font: ${size}px !important;
+  color: var(--cds-text-primary);
+}
+${side} [data-wh-letter] [data-sidebar-group-label] h3 { position: relative; }
+${side} [data-wh-letter] [data-sidebar-group-label] [data-group-toggle]:is(*, #wh) { padding-inline-start: 24px; }
+${side} [data-wh-letter] [data-group-name] {
+  color: var(--cds-text-primary); font-weight: 600; font-variation-settings: "wght" 600;
+}
+${side} [data-wh-letter] [data-sidebar-group-label] h3::before {
+  content: var(--wh-letter); position: absolute; pointer-events: none; box-sizing: border-box;
+  inset-inline-start: -3px; top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 5px;
+  font: 650 11px/18px var(--cds-font-sans, system-ui); text-align: center; text-shadow: none;
+  color: light-dark(#fff, #1a1918); background: var(--wh-hue);
+}
+/* Its chats. */
+${side} [data-wh-letter] li.sb-row [data-row-label="iconless"] { padding-inline-start: var(--wh-in); }
+/* On the left, under the tile, what is there for you: yellow when it needs you, red when it
+   failed, and green when it finished while you were elsewhere. On the right, a
+   snake that circles while it works. A row can have both. Three
+   gray dots in the snake's place: only work in the background goes on, such as agents. */
+${side} li.sb-row[data-wh-state]:not([data-wh-working]) [data-row-decoration]:is(*, #wh) {
+  position: absolute; inset-inline: calc(var(--wh-step, 0px) + 7px) auto; top: 50%; translate: 0 -50%;
+  width: 18px; height: 18px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center;
+  opacity: 1; visibility: visible; pointer-events: none;
+}
+${side} [data-wh-letter] .df-accordion-guide { --wh-step: 20px; }
+${side} li.sb-row[data-wh-state][data-wh-working]:is(:not([data-selected]), [data-wh-state="waiting"])::before {
+  content: ""; position: absolute; pointer-events: none; inset-inline-start: calc(var(--wh-step, 0px) + 15px); top: calc(50% - 4px);
+  width: 8px; height: 8px; border-radius: 50%; background: var(--wh-mark);
+}
+${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]:is(*, #wh) {
+  width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; animation: none !important;
+  background: var(--wh-mark) !important; box-shadow: none !important;
+}
+${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]::before, ${side} li.sb-row:is([data-wh-state], [data-wh-working]) [data-cds="Pulse"]::after { content: none !important; }
+${side} li.sb-row[data-wh-state="waiting"] { --wh-mark: light-dark(#d99a00, #f5c04a); }
+${side} li.sb-row[data-wh-state="unread"] { --wh-mark: light-dark(#3f9a5c, #5fb87a); }
+${side} li.sb-row[data-wh-state="failed"] { --wh-mark: light-dark(#c8372d, #ef6a5f); }
+/* Anything there for you is bold, like unread mail. */
+${side} li.sb-row[data-wh-new]:not([data-selected]) [data-row-label]:is(*, #wh) { font-weight: 650; font-variation-settings: "wght" 650; }
+/* A beacon: rings of light leave the dot, spread and fade. Two take turns, so the next
+   can start as the last one goes. */
+${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh) { position: relative; }
+${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh)::after {
+  content: "" !important; position: absolute; inset: 0; border-radius: 50%; background: var(--wh-mark); opacity: 0;
+  animation: wh-beacon 3.2s cubic-bezier(.2, .6, .35, 1) infinite !important;
+}
+${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh)::before { animation-delay: -1.6s !important; }
+/* Waiting for you while agents still work: the beacon beside the snake. */
+${side} li.sb-row[data-wh-state="waiting"][data-wh-working]::after {
+  content: ""; position: absolute; pointer-events: none; inset-inline-start: calc(var(--wh-step, 0px) + 15px); top: calc(50% - 4px);
+  width: 8px; height: 8px; border-radius: 50%; background: var(--wh-mark); opacity: 0;
+  animation: wh-ring 2s cubic-bezier(.2, .6, .35, 1) infinite;
+}
+@keyframes wh-ring { 0% { transform: scale(1); opacity: .6; } 97%, 100% { transform: scale(2.5); opacity: 0; } }
+@keyframes wh-beacon { 0% { transform: scale(1); opacity: .6; } 61%, 100% { transform: scale(2.5); opacity: 0; } }
+/* Working: a snake that chases its tail. Two arcs circle on one ring, and one runs ahead
+   while the other falls behind, so the snake stretches and shrinks. The ring itself must
+   stay still: turning arcs inside a turning ring cost Chromium a redraw every frame. */
+${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh) {
+  position: relative; width: 13px; height: 13px; border: 0;
+  background: none !important; animation: none !important;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.9px));
+}
+${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::after {
+  content: "" !important; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(transparent 1%, var(--cds-text-primary) 3%, var(--cds-text-primary) 31%, transparent 33%);
+  animation: wh-ahead 1.8s linear infinite !important;
+}
+${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::after { animation-name: wh-behind !important; }
+/* The menu button's hover shape: a small circle, clear of the row's edges. */
+${side} li.sb-row > [data-row-controls] > button:only-of-type:is(*, #wh) > .cds-btn-back { inset: 0; margin: auto; width: 20px; height: 20px; border-radius: 50%; }
+${side} li.sb-row > [data-row-controls] > button:only-of-type:is(*, #wh) .cds-btn-paint { border-radius: 50%; }
+/* The mark and the menu button share the end of the row: pointing at the snake or just
+   beside it, reaching the row with the keyboard or opening its menu fades the snake into the button.
+   Claude also clips a resting button away, which would cut its fade short. */
+${side} li.sb-row[data-wh-working] > [data-row-controls]:is(*, #wh) { clip-path: none !important; pointer-events: auto !important; transition: opacity .15s ease; }
+${side} li.sb-row[data-wh-working] > [data-row-controls]:is(*, #wh) button:only-of-type { position: relative; }
+${side} li.sb-row[data-wh-working] > [data-row-controls]:is(*, #wh) button:only-of-type::before { content: ""; position: absolute; inset: -4px -6px -4px -10px; }
+${side} li.sb-row[data-wh-working]:not([data-menu-open], :has(:focus-visible)) > [data-row-controls]:is(*, #wh):not(:hover) { opacity: 0; }
+${side} li.sb-row[data-wh-working] [data-row-decoration]:is(*, #wh) { opacity: 1; visibility: visible; pointer-events: none; transition: opacity .15s ease; }
+${side} li.sb-row[data-wh-working]:is([data-menu-open], :has(:focus-visible, > [data-row-controls]:hover)) [data-row-decoration]:is(*, #wh) { opacity: 0; }
+${side} li.sb-row[data-wh-state]:not([data-wh-working])[data-selected]:not([data-selected="open"]) [data-row-decoration]:is(*, #wh) { visibility: hidden; }
+@keyframes wh-ahead { 0% { transform: rotate(0deg); } 8.33% { transform: rotate(33.3deg); } 16.67% { transform: rotate(72.5deg); } 25% { transform: rotate(115deg); } 33.33% { transform: rotate(157.5deg); } 41.67% { transform: rotate(196.7deg); } 50% { transform: rotate(230deg); } 58.33% { transform: rotate(256.7deg); } 66.67% { transform: rotate(277.5deg); } 75% { transform: rotate(295deg); } 83.33% { transform: rotate(312.5deg); } 91.67% { transform: rotate(333.3deg); } 100% { transform: rotate(360deg); } }
+@keyframes wh-behind { 0% { transform: rotate(0deg); } 8.33% { transform: rotate(26.7deg); } 16.67% { transform: rotate(47.5deg); } 25% { transform: rotate(65deg); } 33.33% { transform: rotate(82.5deg); } 41.67% { transform: rotate(103.3deg); } 50% { transform: rotate(130deg); } 58.33% { transform: rotate(163.3deg); } 66.67% { transform: rotate(202.5deg); } 75% { transform: rotate(245deg); } 83.33% { transform: rotate(287.5deg); } 91.67% { transform: rotate(326.7deg); } 100% { transform: rotate(360deg); } }
+/* Three dots in a triangle that turns slowly, and swells a little three times a turn: calm,
+   so that it doesn't catch the eye. The row's mark draws two, and the box around it the third.
+   Each dot has the whole motion, because nothing may move inside something that moves. */
+${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh) { position: static; -webkit-mask: none; mask: none; }
+${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after, ${side} li.sb-row[data-wh-working="agents"] [data-row-decoration]:is(*, #wh)::after {
+  content: "" !important; position: absolute; inset: auto; left: calc(50% - 2.1px); top: calc(50% - 2.1px); width: 4.2px; height: 4.2px;
+  border-radius: 50%; background: light-dark(#77746c, #a8a69e) !important; -webkit-mask: none; mask: none;
+  transform: rotate(0deg) translateY(-4.2px); animation: wh-agents 8s linear infinite !important;
+}
+${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after { transform: rotate(-120deg) translateY(-4.2px); animation-delay: -2.667s !important; }
+${side} li.sb-row[data-wh-working="agents"] [data-row-decoration]:is(*, #wh)::after { transform: rotate(-240deg) translateY(-4.2px); animation-delay: -5.333s !important; }
+@keyframes wh-agents { ${Array.from({ length: 37 }, (_, i) => { const swell = 1 + .09 * Math.sin(i * Math.PI / 6); return (i / .36).toFixed(2) + '% { transform: rotate(' + -10 * i + 'deg) translateY(' + (-4.2 * swell).toFixed(2) + 'px) scale(' + swell.toFixed(3) + '); }'; }).join(' ')} }
+@media (prefers-reduced-motion: reduce) { ${side} li.sb-row[data-wh-state="waiting"][data-wh-working]::after, ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after, ${side} li.sb-row[data-wh-working="agents"] [data-row-decoration]:is(*, #wh)::after, ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh), ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::after, ${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-state="waiting"]:not([data-wh-working]) [data-cds="Pulse"]:is(*, #wh)::after { animation: none !important; } }
+`;
+  // The open chat or session, the same in Chat and Code: solid clay with white text, or,
+  // with the project sidebar, a wash a little stronger than the one under the pointer.
   const picked = `${side} :is([data-row][data-selected]:not([data-selected="open"]), .sb-row:is([aria-current], [data-chosen="true"]))`;
-  const chosen = `
+  const chosen = outlined => `
 /* Rows get the same room on the right as on the left, so a highlighted row
    doesn't run into the edge of the chat panel. Any row, whatever Claude builds it
    from: in Chat, New chat is a link and the rows under it are buttons and boxes. */
@@ -672,7 +786,16 @@ ${side} [data-testid="sidebar-edit-rows"] .sb-head { width: 100% !important; mar
 ${side} [data-testid="sidebar-edit-header"] > button { color: var(--cds-text-primary) !important; margin-inline-end: 10px !important; }
 ${side} [data-testid="sidebar-edit-header"] > button .cds-btn-paint { background-color: light-dark(#1f1e1d14, #faf9f526) !important; }
 ${side} [data-testid="sidebar-edit-header"] > button:hover .cds-btn-paint { background-color: light-dark(#1f1e1d24, #faf9f53d) !important; }
-${picked} {
+${outlined ? `${picked} {
+  --df-selected: transparent;
+  --df-selected--mix: transparent;
+  --row-fill: transparent;
+  color: var(--cds-text-primary);
+}
+${picked}, ${picked}:hover { background-color: light-dark(#1f1e1d1a, #faf9f524) !important; }
+${picked}:not(:focus-visible, :has(:focus-visible)) {
+  box-shadow: none !important;
+}` : `${picked} {
   --cds-text-primary: #fff;
   --cds-text-secondary: #ffffffbf;
   --df-selected: #d97757;
@@ -683,7 +806,7 @@ ${picked} {
 }
 ${picked}:not(:focus-visible, :has(:focus-visible)) {
   box-shadow: none !important;
-}`;
+}`}`;
   // Popup menus, which the app draws outside the window's layout. In a transparent
   // window, backdrop-filter leaves the text behind a menu sharp. So blur the layer
   // under it instead, in the menu's shape. Until that is in place, a menu is solid.
@@ -2898,7 +3021,8 @@ ${composer(s)}
 ${bubbles(s)}
 ${s.bare ? bare(s.see) : ''}
 ${s.fine ? fine(s.text) : ''}
-${chosen}
+${s.groups ? grouped(s.fine ? s.text : 14) : ''}
+${chosen(s.groups)}
 ${s.see && !s.solidMenus ? `/* The white buttons on a next-step box and in the usage card are a light wash over the
    glass instead, a little stronger than the plain buttons beside them. */
 html[data-dframe] :is([data-testid="next-step-chip"], [data-cds="Popover"]:has([role="meter"]) .cds-btn)[data-cds-variant="primary"]:not([data-approval-prompt] *):is(*, #wh) {
@@ -2919,7 +3043,7 @@ html[data-dframe][data-mode="dark"]:not([data-cds-contrast="more"]) .dframe-root
   --cds-text-primary: #f0eee6;
   --cds-text-secondary: #cbc9c0;
 }
-html[data-dframe] .dframe-sidebar :is([data-row][data-selected], .sb-row:is([aria-current], [data-chosen="true"])) { text-shadow: none; }` : ''}
+${s.groups ? '' : `html[data-dframe] .dframe-sidebar :is([data-row][data-selected], .sb-row:is([aria-current], [data-chosen="true"])) { text-shadow: none; }`}` : ''}
 ${s.bars ? barred : ''}
 ${s.menus ? menus(s.menuOpacity, s.popup ? 14.5 : 13.5, s.see) : ''}
 ${s.menus && s.see ? peeking(s.menuOpacity) : ''}
@@ -3813,7 +3937,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   const usage = `(on => {
   globalThis.whUsage?.stop();
   if (!on || !document.body) return;
-  let percent = null, resets = null, day = null, dayAt = 0, period = null, scope = null, timer = 0, lazy = 0;
+  let percent = null, resets = null, day = null, dayAt = 0, period = null, scope = null, gone = 0, timer = 0, lazy = 0;
   // The last figure shown survives the script starting over, and pages without the wheel.
   const last = globalThis.whUsageLast ||= { p: null, period: null, resets: null, day: null, dayAt: 0, from: '' };
   if (last.from === 'words') ({ p: percent, period, scope = null, resets, day, dayAt } = last);
@@ -3972,8 +4096,12 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
       else if (m[2]) at.setDate(at.getDate() + 7);
       else if (!m[1]) at.setDate(at.getDate() + 1);
     }
-    // Further off than the limit itself lasts: a label from before a reset.
-    if (at.getTime() - now > max + (timed ? 0 : 86400000)) return {};
+    // Further off than the limit itself lasts: a label from before a reset, which Claude
+    // hasn't renewed yet. A plain clock time then means the last time it was that hour.
+    if (at.getTime() - now > max + (timed ? 0 : 86400000)) {
+      const past = at.getTime() - 86400000;
+      return timed && !m[1] && !m[2] && !m[3] && now - past < max ? { past } : {};
+    }
     return timed ? { at: at.getTime() } : { day: at.toLocaleDateString([], at.getTime() - now < 6 * 86400000 ? { weekday: 'long' } : { month: 'short', day: 'numeric' }), dayAt: at.getTime() };
   }
   function read(text) {
@@ -3986,7 +4114,10 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     percent = Math.min(100, +(f ? f[1] : t[3]));
     period = name;
     scope = covers;
-    take(when(text, period));
+    const found = when(text, period);
+    gone = found.past || 0;
+    if (gone) { resets = null; day = null; dayAt = 0; }
+    take(found);
     return true;
   }
   function take(r) {
@@ -4010,13 +4141,13 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     const b = wheel(), own = [b?.getAttribute('aria-label'), b?.getAttribute('title')];
     const tips = [...document.querySelectorAll('[role="tooltip"]')].map(n => n.textContent);
     if (![...own, ...tips].some(read) && b) {
-      percent = null; resets = null; day = null; dayAt = 0;
+      percent = null; resets = null; day = null; dayAt = 0; gone = 0;
       period = (/\\b(5[-\\s]?hour|weekly|daily|monthly)\\b/i.exec(b.getAttribute('aria-label') || '') || [])[1] || null;
     }
     // The wheel's label may leave out the reset that its tooltip and card show. Take it
     // only from words about the same limit: naming it, or giving the same share, or the
     // card's row for that share.
-    if (percent !== null && !resets && !day) {
+    if (percent !== null && !resets && !day && !gone) {
       const same = t => t && /resets?/i.test(t) && ((period && t.toLowerCase().includes(period.toLowerCase())) || new RegExp('(^|\\\\D)' + percent + '\\\\s?%').test(t));
       [...own, ...tips].filter(same).some(t => take(when(t, period))) || rows().some(t => take(when(t, period)));
     }
@@ -4031,7 +4162,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   const due = at => at - Date.now() < 86400000 ? 'Resets in ' + span(at - Date.now()) : 'Resets ' + new Date(at).toLocaleDateString([], at - Date.now() < 6 * 86400000 ? { weekday: 'long' } : { month: 'short', day: 'numeric' });
   function show() {
     const now = Date.now();
-    if (resets && now > resets) { percent = null; resets = null; }
+    if (resets && now > resets) { gone = resets; percent = null; resets = null; }
     if (dayAt && now > dayAt + 86400000) { percent = null; day = null; dayAt = 0; }
     const drawn = ring();
     if (percent !== null) Object.assign(last, { p: percent, period, scope, resets, day, dayAt, from: 'words', drawn });
@@ -4045,6 +4176,13 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     chip.style.setProperty('--wh-level', used <= 30 ? '#3f9a5c' : used <= 75 ? 'color-mix(in oklch, #d4a72c ' + ((used - 30) / 0.45).toFixed(1) + '%, #3f9a5c)' : 'color-mix(in oklch, #d1453b ' + ((used - 75) / 0.25).toFixed(1) + '%, #d4a72c)');
     chip.textContent = 'Usage ' + last.p + '%' + (last.period ? ' (' + last.period.toLowerCase() + covers + ')' : '') + (until ? ' \\u00b7 ' + due(until) : last.day ? ' \\u00b7 Resets ' + last.day : '');
     tip.textContent = until ? limit + ' \\u00b7 Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' \\u00b7 Resets ' + last.day : '') : '';
+    // The limit has reset, but Claude still shows the share from before it. That number is
+    // no longer true, so the chip says when it reset until Claude shows a new one.
+    if (gone) {
+      chip.style.setProperty('--wh-level', '#3f9a5c');
+      chip.textContent = 'Usage reset at ' + new Date(gone).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      tip.textContent = "Claude hasn't shown new usage yet";
+    }
     chip.setAttribute('aria-label', chip.textContent + (tip.textContent ? '. ' + tip.textContent : ''));
     chip.style.display = '';
     place();
@@ -4070,6 +4208,107 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     root.style.removeProperty('--wh-usage-r');
     root.style.removeProperty('--wh-usage-y');
     delete globalThis.whUsage;
+  } };
+})`;
+
+  // Marks for Code's sidebar by project: a color and an initial for each project, and each
+  // chat's state, read from the dot Claude already draws for it. A project's color comes
+  // from its name, and moves on to the next free one when another project has it.
+  // Marks are set in the same step as the change, before anything is drawn.
+  const projects = `(on => {
+  globalThis.whProjects?.stop();
+  if (!on || !document.body) return;
+  const colors = 8, given = globalThis.whProjectHues ||= new Map(), seen = globalThis.whProjectSeen ||= new Set(), news = globalThis.whProjectNews ||= new Map();
+  let work = new Map(), asked = null, last = -Infinity, wait = 0;
+  const set = (node, name, value) => { if (node.getAttribute(name) !== value) value === null ? node.removeAttribute(name) : node.setAttribute(name, value); };
+  const hueOf = key => {
+    if (given.has(key)) return given.get(key);
+    let hash = 0;
+    for (const ch of key) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+    const taken = new Set(given.values());
+    let hue = hash % colors;
+    for (let i = 0; i < colors && taken.has(hue); i++) hue = (hue + 1) % colors;
+    given.set(key, hue);
+    return hue;
+  };
+  function mark() {
+    for (const group of document.querySelectorAll('.dframe-sidebar [data-group-section^="project-"]')) {
+      const key = group.getAttribute('data-group-section');
+      const name = group.querySelector('[data-group-name]')?.textContent.trim();
+      if (!name) continue;
+      set(group, 'data-wh-hue', String(hueOf(key)));
+      const letter = (/[\\p{L}\\p{N}]/u.exec(name)?.[0] || '\u2022').toUpperCase();
+      if (group.getAttribute('data-wh-letter') !== letter) { group.setAttribute('data-wh-letter', letter); group.style.setProperty('--wh-letter', '"' + letter + '"'); }
+    }
+    for (const row of document.querySelectorAll('.dframe-sidebar li.sb-row')) {
+      const dot = row.querySelector('[data-row-decoration] [data-cds="Pulse"]'), paint = dot?.getAttribute('style') || '';
+      const failed = dot && (/danger|error|negative/.test(paint) || /fail|error/i.test(dot.closest('[aria-label]')?.getAttribute('aria-label') || ''));
+      const drawn = failed ? 'failed' : paint.includes('--cds-fill-warning') ? 'waiting' : paint.includes('--cds-fill-accent') ? 'unread' : paint.includes('--cds-text-secondary') ? 'working' : null;
+      // Claude draws one mark a row, so a chat that starts working again loses the news you
+      // haven't seen. That is kept here until the chat is opened. A failed chat keeps its red
+      // dot after that too, but isn't bold any more.
+      const key = row.closest('[data-row-key]')?.getAttribute('data-row-key'), open = row.hasAttribute('data-selected');
+      if (open || !drawn || drawn === 'waiting') news.delete(key);
+      else if (drawn !== 'working' && !(drawn === 'failed' && seen.has(key))) news.set(key, drawn);
+      if (drawn !== 'failed') seen.delete(key);
+      else if (open) seen.add(key);
+      // Without word on what a chat is doing, it is simply working, as Claude shows it.
+      const [behind, idle] = drawn === 'working' || drawn === 'waiting' ? work.get(key) || [] : (work.delete(key), []);
+      // While a chat waits for you, whatever still goes on is in the background.
+      const agents = behind === 1 && (drawn === 'waiting' || (drawn === 'working' && idle === 1));
+      const state = drawn === 'working' ? news.get(key) || null : drawn;
+      set(row, 'data-wh-working', agents ? 'agents' : drawn === 'working' ? '' : null);
+      set(row, 'data-wh-state', state);
+      set(row, 'data-wh-new', state === 'waiting' || state === 'unread' || (state === 'failed' && !seen.has(key)) ? '' : null);
+    }
+    ask();
+  }
+  // The mod's main part waits here to be told when to look at what working chats are doing:
+  // every two seconds while one is, and never otherwise.
+  function ask() {
+    clearTimeout(wait);
+    if (!asked || document.hidden || !host?.querySelector('li.sb-row:is([data-wh-working], [data-wh-state="waiting"])')) return;
+    const left = last + 2000 - performance.now();
+    if (left > 0) return void (wait = setTimeout(ask, left));
+    const go = asked;
+    asked = null; last = performance.now();
+    go(true);
+  }
+  // Only the sidebar is watched, and only for rows and dots coming, going or changing color.
+  let host = null;
+  const rows = new MutationObserver(records => {
+    if (records.some(r => r.type === 'childList' || r.target.matches('[data-cds="Pulse"], li.sb-row, [data-row-decoration] *'))) mark();
+  });
+  function find() {
+    const found = document.querySelector('.dframe-sidebar');
+    if (found === host) return void (asked && !document.hidden && ask());
+    host = found;
+    rows.disconnect();
+    if (host) { rows.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'aria-label', 'data-selected'] }); mark(); }
+  }
+  const timer = setInterval(find, 1000);
+  find();
+  const due = () => new Promise(done => { asked?.(false); asked = done; ask(); });
+  // With agents still running, Claude goes on drawing a chat as working after its reply ends,
+  // and never as unread. So a reply that ends in a chat that isn't open is noticed here.
+  const told = list => {
+    const now = new Map(list.map(([key, ...rest]) => [key, rest]));
+    for (const row of document.querySelectorAll('.dframe-sidebar li.sb-row[data-wh-working]:not([data-selected])')) {
+      const key = row.closest('[data-row-key]')?.getAttribute('data-row-key'), is = now.get(key);
+      if (work.get(key)?.[1] === 0 && is?.[0] === 1 && is[1] === 1 && !news.has(key)) news.set(key, 'unread');
+    }
+    work = now;
+    mark();
+  };
+  globalThis.whProjects = { due, told, stop() {
+    clearInterval(timer); clearTimeout(wait);
+    asked?.(false); asked = null;
+    rows.disconnect();
+    for (const node of document.querySelectorAll('[data-wh-letter], [data-wh-state], [data-wh-working]')) {
+      for (const name of ['data-wh-hue', 'data-wh-letter', 'data-wh-state', 'data-wh-working', 'data-wh-new']) node.removeAttribute(name);
+      node.style.removeProperty('--wh-letter');
+    }
+    delete globalThis.whProjects;
   } };
 })`;
 
@@ -4258,18 +4497,57 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
 })`;
 
   // The script runs in a world of its own, out of reach of the page's code.
-  function script(c, glass, bar, title, empty, panel, coffee = 1, glassy = '0', meter = 0, slides = 0) {
+  function script(c, glass, bar, title, empty, panel, coffee = 1, glassy = '0', meter = 0, slides = 0, groups = 0) {
     const state = pages.get(c);
-    const mode = [glass, bar, title, empty, panel, coffee, glassy, meter, slides].join('/');
+    const mode = [glass, bar, title, empty, panel, coffee, glassy, meter, slides, groups].join('/');
     if (!state || state.mode === mode) return;
     state.mode = mode;
     // Only the scripts whose own setting changed start over, so the others' marks stay
     // put. A new page has none yet, and gets them all.
-    const parts = [[under, glass], [bars, bar], [scene, title], [flip, empty], [ends, empty], [edge, panel], [cup, coffee], [veil, glassy], [usage, meter], [slide, slides]];
+    const parts = [[under, glass], [bars, bar], [scene, title], [flip, empty], [ends, empty], [edge, panel], [cup, coffee], [veil, glassy], [usage, meter], [slide, slides], [projects, groups]];
     const was = state.args || [], now = parts.map(([, arg]) => String(arg));
     state.args = now;
     const code = parts.filter((_, i) => was[i] !== now[i]).map(([body, arg]) => `${body}(${arg});`).join('');
     if (code) c.executeJavaScriptInIsolatedWorld(1907, [{ code }]).catch(() => {});
+    if (groups && was[10] !== now[10]) follow(c, state);
+  }
+
+  // Claude draws a chat that is replying and one with only agents left the same. The data
+  // behind each row tells them apart, but only the page's own world can see it. This reads
+  // two plain values a row there and changes nothing. If Claude's data ever looks different,
+  // it finds nothing, and those chats show as working, as Claude has them.
+  const facts = `(() => {
+  const found = [];
+  try {
+    const own = (o, k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined;
+    for (const row of document.querySelectorAll('.dframe-sidebar li.sb-row')) {
+      if (!row.querySelector('[data-row-decoration] [data-cds="Pulse"]')) continue;
+      const key = row.closest('[data-row-key]')?.getAttribute('data-row-key'), name = key && Object.keys(row).find(k => k.startsWith('__reactFiber$'));
+      let at = name && own(row, name);
+      for (let i = 0; at && i < 40; i++, at = own(at, 'return')) {
+        const data = own(own(at, 'memoizedProps'), 'sessionData'), id = own(data, 'id');
+        if (typeof id !== 'string' || !id) continue;
+        const work = own(data, 'hasBackgroundWork'), status = own(data, 'sessionStatus');
+        if (key.endsWith(id) && typeof work === 'boolean' && typeof status === 'string') found.push([key, work ? 1 : 0, status === 'idle' ? 1 : 0]);
+        break;
+      }
+    }
+  } catch {}
+  return found;
+})()`;
+  async function follow(c, state) {
+    const turn = state.follows = (state.follows || 0) + 1;
+    const gone = () => closed || c.isDestroyed() || pages.get(c) !== state || state.follows !== turn;
+    const tell = code => c.executeJavaScriptInIsolatedWorld(1907, [{ code }]);
+    try {
+      // Waits in the page until a chat is working, so an idle window does nothing.
+      while (await tell('globalThis.whProjects?.due()') === true && !gone()) {
+        const got = await c.executeJavaScript(facts).catch(() => null);
+        if (gone()) return;
+        const list = (Array.isArray(got) ? got.slice(0, 300) : []).filter(x => Array.isArray(x) && x.length === 3 && /^[\w:.-]{1,120}$/.test(x[0]) && [x[1], x[2]].every(n => n === 0 || n === 1));
+        await tell(`globalThis.whProjects?.told(${JSON.stringify(list)})`);
+      }
+    } catch {}
   }
 
   // A click on the strip that moves the window, for the hidden spot in the title.
@@ -4431,10 +4709,10 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
       return;
     }
     // These belong to the main window's sidebar and title bar.
-    if (pops.has(c)) now = { ...now, panel: false, empty: false, title: 0, logo: false, mark: now.logo, usage: false, slide: false };
+    if (pops.has(c)) now = { ...now, panel: false, empty: false, title: 0, logo: false, mark: now.logo, usage: false, slide: false, groups: false };
     swap(c, css(now));
     frames(c, framed(now));
-    script(c, now.see ? now.menus && !now.solidMenus ? 2 : 1 : 0, now.bars, now.title && now.logo && now.mascot ? now.speed : 0, now.empty ? 1 : 0, now.panel ? 1 : 0, 1, now.see ? `[${now.dialog ? now.dialogOpacity : 100},${now.box}]` : '[100,100]', now.empty && now.usage ? 1 : 0, now.title && now.slide ? now.speed : 0);
+    script(c, now.see ? now.menus && !now.solidMenus ? 2 : 1 : 0, now.bars, now.title && now.logo && now.mascot ? now.speed : 0, now.empty ? 1 : 0, now.panel ? 1 : 0, 1, now.see ? `[${now.dialog ? now.dialogOpacity : 100},${now.box}]` : '[100,100]', now.empty && now.usage ? 1 : 0, now.title && now.slide ? now.speed : 0, now.groups ? 1 : 0);
     own(c);
   }
 
@@ -4538,7 +4816,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     if (input.length > 4096) return stop();
     const line = lines.at(-1);
     if (line === undefined) return;
-    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
+    const m = /^(system|acrylic|mica|tabbed)\/(\d{1,3})\/(\d{1,3})\/(\d{3})\/(\d{2,3})\/([01])\/([01])\/(\d{1,2})\/(\d{1,2})\/([01])\/([01])\/([01])\/([01])\/([01])\/([01])\/(block|bar|none)\/(\d{2,3})\/([01])\/(\d{1,2})\/(\d{2,3})\/(\d{2,3})\/([01])\/([01])\/(\d{2})\/([01])\/([01])\/([01])\/([01])\/(\d{2,3})\/([01])(?:\/([01]))?(?:\/([01]))?(?:\/(\d{2,3}))?(?:\/(\d{2,3}))?(?:\/([01]))?(?:\/([01]))?(?:\/([01]))?$/.exec(line);
     if (!m) return stop();
     settings = { material: m[1], sidebar: +m[2], chat: +m[3], weight: +m[4], size: +m[5],
       panel: m[6] === '1', warm: m[7] === '1', radius: +m[8], title: +m[9],
@@ -4547,7 +4825,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
       mascot: m[15] === '1', cursor: m[16], speed: +m[17], menus: m[18] === '1', dialog: +m[19], menuOpacity: +m[20],
       dialogOpacity: +m[21], see: m[22] === '1', side: m[23] === '1',
       text: +m[24], popup: m[25] === '1',
-      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1', compact: m[31] === '1', shimmer: m[32] === '1', codeOpacity: m[33] ? +m[33] : 100, page: m[34] ? +m[34] : 80, usage: m[35] !== '0', slide: m[36] === '1' };
+      bars: +m[26] + 2 * m[27], empty: m[28] === '1', box: +m[29], bare: m[30] === '1', compact: m[31] === '1', shimmer: m[32] === '1', codeOpacity: m[33] ? +m[33] : 100, page: m[34] ? +m[34] : 80, usage: m[35] !== '0', slide: m[36] === '1', groups: m[37] === '1' };
     if (!settings.see) settings.sidebar = settings.chat = settings.menuOpacity = settings.dialogOpacity = settings.box = settings.codeOpacity = settings.page = 100;
     // The empty title bar is drawn as part of the raised panel, and plan usage shows in it,
     // so both are off without the panel, even if their own settings are on.
@@ -4616,7 +4894,7 @@ std::string ReadSettings() {
            (hideBars ? "/1" : "/0") + (wideBars ? "/1" : "/0") +
            number(L"EmptyTitleBar", 0, 1) +
            number(L"ComposerOpacity", 30, 100) + number(L"Borderless", 0, 1) +
-           number(L"CompactMode", 0, 1) + number(L"Shimmer", 0, 1) + number(L"CodeOpacity", 30, 100) + number(L"PageOpacity", 30, 100) + number(L"PlanUsage", 0, 1) + (slide ? "/1" : "/0") + "\n";
+           number(L"CompactMode", 0, 1) + number(L"Shimmer", 0, 1) + number(L"CodeOpacity", 30, 100) + number(L"PageOpacity", 30, 100) + number(L"PlanUsage", 0, 1) + (slide ? "/1" : "/0") + number(L"ProjectSidebar", 0, 1) + "\n";
 }
 
 bool RunInContext(void* isolate, Handle context, std::string_view text) {
