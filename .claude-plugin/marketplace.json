@@ -1,0 +1,12 @@
+{
+  "name": "claude-rethought",
+  "owner": { "name": "stephenrblake" },
+  "metadata": { "description": "Optional Claude Code plugins from the Claude, Rethought project" },
+  "plugins": [
+    {
+      "name": "tapbacks",
+      "source": "./tapbacks",
+      "description": "Tap 👍 or 👎 on Claude's messages to steer it, even mid-task. Makes no network connections."
+    }
+  ]
+}
