@@ -77,7 +77,7 @@ With **Transparency effects** off in Windows, dialogs and menus are solid. So is
 | Glass | Claude's own | Keeps the app's Mica, or uses Acrylic, Mica or Mica Alt |
 | Sidebar opacity | 50% | 0 is clear and 100 is solid |
 | Chat opacity | 70% | Goes down to 40% |
-| Page opacity | 80% | Library, Plugins and similar pages |
+| Page opacity | 80% | Library, Plugins and similar pages. In a split view they use Chat opacity |
 | Code opacity | 100% | Files and code in the Code tab's side panels. Added over the chat's color, so never clearer than the chat |
 | Menu opacity | 55% | Blurs what's behind. Needs **Refined menus** |
 | Dialog opacity, with blur | 85% | Only while the blur behind dialogs is on |
@@ -98,6 +98,6 @@ The mod runs inside Claude's main process. Once Claude has started, it:
 
 - sets the window's glass and lets it show through,
 - adds a style sheet to each page, and
-- runs small scripts for the title, Clawd, the project sidebar and the usage indicator, kept apart from Claude's own scripts.
+- runs small scripts for the title, Clawd, the project sidebar and the usage indicator, kept apart from Claude's own scripts, except for one small lookup for the project sidebar that only reads.
 
 Your settings reach these over a local pipe that only Claude, running as you, can open. Nothing is downloaded and nothing is sent anywhere: the usage indicator only reads what Claude already shows on screen. To tell agents from replies, the project sidebar also reads whether each working chat is replying, is idle and has background work, from the data Claude has already loaded in its page. Turning the mod off or removing it undoes everything in the open windows.
