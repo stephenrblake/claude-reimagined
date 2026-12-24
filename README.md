@@ -88,7 +88,7 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 ## Compatibility
 
-Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
+Needs Windows 11 22H2 or later and the x64 version of Claude, from the Microsoft Store or from Anthropic's website.
 
 The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
 

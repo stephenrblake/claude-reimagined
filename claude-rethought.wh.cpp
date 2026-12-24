@@ -2,10 +2,11 @@
 // @id              claude-rethought
 // @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         1.0
+// @version         1.0.1
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
+// @include         *\WindowsApps\AnthropicPBC.Claude_*\app\claude.exe
 // @architecture    amd64
 // @license         MIT
 // ==/WindhawkMod==
@@ -102,7 +103,7 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 ## Compatibility
 
-Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
+Needs Windows 11 22H2 or later and the x64 version of Claude, from the Microsoft Store or from Anthropic's website.
 
 The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
 
@@ -5288,8 +5289,10 @@ bool IsMainProcess() {
         return false;
     CharLowerBuffW(path, length);
     std::wstring_view exe(path, length);
-    return exe.find(L"\\windowsapps\\claude_") != exe.npos &&
-           exe.ends_with(L"__pzs8sxrjxfjjc\\app\\claude.exe") &&
+    // Claude_ is from Anthropic's website, AnthropicPBC.Claude_ from the Store.
+    return (exe.find(L"\\windowsapps\\claude_") != exe.npos ||
+            exe.find(L"\\windowsapps\\anthropicpbc.claude_") != exe.npos) &&
+           exe.ends_with(L"\\app\\claude.exe") &&
            !wcsstr(GetCommandLineW(), L" --type=");
 }
 
