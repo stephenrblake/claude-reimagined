@@ -2,7 +2,7 @@
 // @id              claude-rethought
 // @name            Claude, Rethought
 // @description     A warmer redesign of the Claude app, with optional glass throughout
-// @version         1.0
+// @version         1.1-alpha
 // @author          stephenrblake
 // @github          https://github.com/stephenrblake
 // @include         *\WindowsApps\Claude_*\app\claude.exe
@@ -69,7 +69,9 @@ The mod uses the fonts that come with the Claude app. For serif replies, choose 
 - **Empty title bar** clears the top of the window, leaving the sidebar's buttons, a compact Chat and Code switch, and the window controls.
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
-- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Click it for Claude's usage card. It needs the empty title bar.
+- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Point at it for Claude's usage card. It needs the empty title bar.
+- **Active chats and agents in the title bar** come with the plan usage. Two counts show how many chats and agents are at work. Point at one for a list, and click a row to go there. The count warms from yellow to red when the current pace would use up a limit before it resets. That is an estimate. To make it, the mod keeps a few numbers about past use in a file on this PC, and nothing else.
+- **Stop buttons for agents and chats**, off by default, let you stop them from those lists. They ask once more first, and nothing is stopped unless you press them.
 - **Project sidebar** gives each project in Code a color and a bigger heading, and marks its chats, on the left in bold when one needs you or has finished, and on the right while Claude or only its agents are working. The open chat's highlight is softer, in Chat too.
 - **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
 - **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
@@ -104,7 +106,7 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
 
-The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
+The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. Their card stays solid, even with **Transparency** on. A Claude update can break some of the styling until the mod catches up.
 
 ## How it works
 
@@ -294,9 +296,14 @@ Your settings reach these over a local pipe that only Claude, running as you, ca
   #!   FloatingPanel: [true]
 - PlanUsage: true
   $name: Plan usage in the title bar
-  $description: Shows the plan usage from the sidebar's wheel and when it resets, read only from what Claude already shows. Click it for Claude's usage card. Needs the empty title bar.
+  $description: Shows the plan usage from the sidebar's wheel and when it resets, read only from what Claude already shows. Point at it for Claude's usage card. Needs the empty title bar.
   #! $showIf:
   #!   EmptyTitleBar: [true]
+- StopAgents: false
+  $name: Stop buttons for agents and chats
+  $description: Adds a stop button to each running agent and each active chat in the title bar's lists. It asks once more before it stops anything. For an agent of the open chat it presses Claude's own stop button, opening Claude's Background tasks to reach it. An agent of another chat it stops without opening that chat. For a chat on this PC it does what Claude's own Stop does, without opening the chat. For a chat in the cloud it opens the chat and presses Claude's own stop button. Files already changed stay changed. Needs plan usage in the title bar.
+  #! $showIf:
+  #!   PlanUsage: [true]
 */
 // ==/WindhawkModSettings==
 
@@ -467,12 +474,12 @@ ${pane} .tiles-shell:not(.is-moving, .tiles-overlay-shell) :is([data-file-viewer
   background: ${s.codeOpacity < 100 ? `color-mix(in srgb, var(--df-bg-page, var(--cds-surface-1)) ${s.codeOpacity}%, transparent)` : 'var(--df-bg-page, var(--cds-surface-1))'} !important;
 }
 /* Tabs in Code's panels, such as an open file's: Claude draws each tab's rounded shape
-   as a layer under it. That layer takes the message box's see-through warm color; the
-   tab keeps its shape, outline and hover. */
+   as a layer under it. With the light layer Claude adds, the open tab is as light as the
+   chosen chat in the sidebar; it keeps its shape and hover. */
 ${pane} [data-view-tab-bar] [data-vtb-underlay] {
   /* Claude forces this layer's color from its own style layer, which outranks any
      forced color here. It names the color by --cds-surface-1, so that is what changes. */
-  --cds-surface-1: ${s.box < 100 ? `color-mix(in srgb, var(--cds-surface-popover) ${s.box}%, transparent)` : 'var(--cds-surface-popover)'};
+  --cds-surface-1: light-dark(#1f1e1d0d, #faf9f512);
 }
 /* An open Chat conversation. Text scrolls under its message box, and a blur
    leaves that text sharp in a transparent window, so keep that strip solid at first. */
@@ -620,20 +627,10 @@ ${pane} [data-transcript-cards]::before { background-color: transparent !importa
 /* Claude also puts its question card in such a container, a square one taller than the
    rounded card. Painted, it shows as a square behind the card, so it's left alone,
    unless it holds a real request too. */
-/* The request itself is only a little see-through, over a heavy blur, so what's behind
-   it shows as soft color and never as words, and its own text reads as before. */
-${s.see ? `html[data-dframe] :is([data-approval-prompt], .epitaxy-approval-card):not(:is([data-approval-prompt], .epitaxy-approval-card) *)${asked} {
-  background-color: color-mix(in srgb, var(--cds-surface-popover, var(--cds-surface-1)) 65%, transparent) !important;
-  backdrop-filter: blur(24px) saturate(1.2) !important;
-}
-/* Boxes inside it, such as the one naming an app, a little more solid. They sit on the
-   card, so 30% of their own over its 65% comes to about 75%. Buttons and fields keep
-   their own colors. */
-html[data-dframe] :is([data-approval-prompt], .epitaxy-approval-card):not(:is([data-approval-prompt], .epitaxy-approval-card) *)${asked} { --wh-prompt: 1; }
-@container style(--wh-prompt: 1) {
-html[data-dframe]:not(.wh-a.wh-b.wh-c.wh-d.wh-e) :is(.epitaxy-approval-notices, .bg-surface-0, .bg-surface-1, .bg-surface-2, .bg-surface-3, .bg-surface-popover, .bg-page, .bg-ground, .bg-bg-000, .bg-bg-100, [data-cds="Card"]):not(button, button *, [role="button"], input, textarea, select) {
-  background-color: color-mix(in srgb, var(--cds-surface-popover, var(--cds-surface-1)) 30%, transparent) !important;
-}
+/* The request itself is solid. A blur can't be counted on to hide words behind it, and this
+   card must always read clearly. The boxes inside keep Claude's own colors. */
+${s.see ? `html[data-dframe] :is([data-approval-prompt], .epitaxy-approval-card):not(:is([data-approval-prompt], .epitaxy-approval-card) *):not(:has(.bg-surface-popover.rounded-composer))${asked} {
+  background-color: var(--cds-surface-popover, var(--cds-surface-1)) !important;
 }` : ''}
 /* While the sidebar's edge is dragged, the fade and the blur under glass pause, so
    the conversation isn't redrawn through them on every frame. */
@@ -781,7 +778,7 @@ ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh) {
 }
 ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::after {
   content: "" !important; position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(transparent 1%, var(--cds-text-primary) 3%, var(--cds-text-primary) 31%, transparent 33%);
+  background: conic-gradient(transparent 1%, var(--wh-pace, var(--cds-text-primary)) 3%, var(--wh-pace, var(--cds-text-primary)) 31%, transparent 33%);
   animation: wh-ahead 1.8s linear infinite !important;
 }
 ${side} li.sb-row[data-wh-working] [data-cds="Pulse"]:is(*, #wh)::after { animation-name: wh-behind !important; }
@@ -818,7 +815,7 @@ ${side} li.sb-row[data-wh-state]:not([data-wh-working])[data-selected]:not([data
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh) { position: static; -webkit-mask: none; mask: none; }
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::before, ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after, ${side} li.sb-row[data-wh-working="agents"] [data-row-decoration]:is(*, #wh)::after {
   content: "" !important; position: absolute; inset: auto; left: calc(50% - 2.1px); top: calc(50% - 2.1px); width: 4.2px; height: 4.2px;
-  border-radius: 50%; background: var(--wt-rest, light-dark(#77746c, #a8a69e)) !important; -webkit-mask: none; mask: none;
+  border-radius: 50%; background: var(--wh-pace, var(--wt-rest, light-dark(#77746c, #a8a69e))) !important; -webkit-mask: none; mask: none;
   transform: rotate(0deg) translateY(-4.2px); animation: wh-agents 8s linear infinite !important;
 }
 ${side} li.sb-row[data-wh-working="agents"] [data-cds="Pulse"]:is(*, #wh)::after { transform: rotate(-120deg) translateY(-4.2px); animation-delay: -2.667s !important; }
@@ -893,6 +890,9 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
   // Menus that stay open until a click, and short messages, blur what is under them.
   const defs = make('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute' }, document.body);
   const layers = new Map();
+  // Filters are kept after use, and only their values change. Putting one into the page or
+  // taking it out has hundreds of elements styled anew, a pause as a menu opens and closes.
+  const spare = [];
   // The sidebar's hover cards come and go as the pointer passes over rows. One shows, as
   // glass, only once the pointer has rested on its row for a moment, so sweeping across
   // rows opens nothing. Cards elsewhere, such as a link's in a chat, show at once.
@@ -929,44 +929,124 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     for (const work of all) work();
   });
   drags.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-resizing'] });
-  let marked = new Set(), frame = 0, still = 0, last = '', count = 0;
+  let marked = new Set(), frame = 0, steady = 0, last = '', count = 0, later = 0;
 
   // Anything that keeps moving in a blurred layer, such as the working sign, has the whole
   // layer blurred again on every step, and the graphics card can then drop a frame. So it
   // rests until the menu closes. A floating side chat can stay open for long: not there.
+  const moving = layer => new Set(layer.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation &&
+    a.effect?.target && (a.playState === 'running' || a.effect.target.matches('[data-wh-rests], [data-wh-stilled]')) && a.effect.getTiming().iterations === Infinity).map(a => a.effect.target));
   function rest(layer) {
     if (layer.matches('[data-epitaxy-transcript-region]')) return [];
-    const moving = layer.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation &&
-      a.playState === 'running' && a.effect?.target && a.effect.getTiming().iterations === Infinity);
     // Marked, and paused by the style sheet. Pausing them from here would stop a dialog
     // that opens later from pausing them too.
-    const nodes = new Set(moving.map(a => a.effect.target));
+    const nodes = moving(layer);
     for (const node of nodes) node.setAttribute('data-wh-rests', '');
     return nodes;
   }
+  // The same behind a dialog. The style sheet says when, with --wh-still on the layout.
+  const stilled = new Map();
+  function quiet(again) {
+    for (const root of new Set([...document.querySelectorAll('.dframe-root'), ...stilled.keys()])) {
+      const nodes = stilled.get(root);
+      if (!root.isConnected || getComputedStyle(root).getPropertyValue('--wh-still').trim() !== '1') {
+        for (const node of nodes || []) node.removeAttribute('data-wh-stilled');
+        stilled.delete(root);
+      } else if (!nodes || again) {
+        const more = moving(root);
+        for (const node of more) node.setAttribute('data-wh-stilled', '');
+        stilled.set(root, new Set([...nodes || [], ...more]));
+      }
+    }
+  }
+  const dimmed = event => { if (event.propertyName === 'filter' && event.target.matches?.('.dframe-root')) quiet(); };
+  document.addEventListener('transitionrun', dimmed, true);
   function release(layer) {
     for (const node of layers.get(layer).resting) node.removeAttribute('data-wh-rests');
     layer.style.removeProperty('--wh-under');
     layer.removeAttribute('data-wh-under');
-    layers.get(layer).filter.remove();
+    const state = layers.get(layer);
     layers.delete(layer);
+    if (!state.soft) { state.filter.remove(); return; }
+    for (const panel of [...state.parts.keys()]) idle(state, panel);
+    state.shape = '';
+    spare.push(state);
+    if (stilled.size) quiet(true);
+  }
+  // How much of a menu shows while it fades, whatever part around it does the fading.
+  function level(menu) {
+    let shows = menu.isConnected && menu.checkVisibility({ visibilityProperty: true }) ? 1 : 0;
+    for (let n = menu; shows && n && n !== document.body; n = n.parentElement) shows *= +getComputedStyle(n).opacity;
+    return shows < .01 ? 0 : Math.round(shows * 100) / 100;
+  }
+  // How strong its blur is. It is all there from the first frame, before the menu itself shows,
+  // so the menu is glass as it opens. It fades only as the menu closes.
+  const lives = new WeakMap();
+  function strength(menu) {
+    const shows = level(menu), now = performance.now();
+    let life = lives.get(menu);
+    if (!menu.isConnected || !menu.checkVisibility({ visibilityProperty: true })) { lives.delete(menu); return 0; }
+    if (!life) lives.set(menu, life = { since: now, looks: 0, top: 0, was: 0, closing: false, over: false });
+    // The mod's own lists say themselves that they are open.
+    if (menu.hasAttribute('data-shown')) { life.over = life.closing = false; life.top = 1; return 1; }
+    life.looks++;
+    // Opened again before it had closed.
+    if (life.closing && shows > life.was + .01) { life.closing = false; life.top = shows; }
+    life.was = shows;
+    if (shows >= .99) life.closing = false;
+    else if (shows < life.top - .02) life.closing = true;
+    life.top = life.closing ? 1 : Math.max(life.top, shows);
+    if (!shows) {
+      // Closed but still in the page, or there without ever having shown.
+      // A busy page can take that long to draw its first frame, so it has to be seen a few times.
+      if (life.closing || now - life.since > 250 && life.looks > 8) { life.over = true; life.closing = false; life.top = 0; }
+      return life.over ? 0 : 1;
+    }
+    life.over = false;
+    return life.closing ? shows : 1;
+  }
+  const sigma = 12;
+  function build(cut) {
+    const id = 'wh-under-' + ++count;
+    const filter = make('filter', { id, x: '0%', y: '0%', width: '100%', height: '100%',
+      primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, defs);
+    if (cut) filter.setAttribute('filterUnits', 'userSpaceOnUse');
+    const zone = make('feMerge', { result: 'zone' }, filter);
+    const soft = !cut && make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sigma, result: 'soft' }, filter);
+    if (soft) make('feComposite', { in: 'soft', in2: 'zone', operator: 'in', result: 'inside' }, filter);
+    make('feComposite', { in: 'SourceGraphic', in2: 'zone', operator: 'out', result: 'outside' }, filter);
+    if (soft) make('feComposite', { in: 'inside', in2: 'outside', operator: 'arithmetic', k2: 1, k3: 1 }, filter);
+    return { id, filter, zone, soft, shape: '', parts: new Map(), free: [], resting: [] };
+  }
+  // One menu's shape in a filter. It shows nothing until it is given a place and a strength.
+  function piece(state) {
+    const id = 'part-' + ++count, image = make('feImage', { preserveAspectRatio: 'none', result: id + '-round' }, state.filter);
+    // The picture has the round corners, but takes a moment to load, longer on a busy PC.
+    // All but the corners is there at once.
+    const bands = ['-across', '-down'].map(name => make('feFlood', { 'flood-color': '#000', result: id + name }, state.filter)), whole = make('feMerge', { result: id }, state.filter);
+    for (const name of ['-round', '-across', '-down']) make('feMergeNode', { in: id + name }, whole);
+    const fade = make('feComponentTransfer', { in: id, result: id + '-seen' }, state.filter);
+    const slope = make('feFuncA', { type: 'linear', slope: 0 }, fade);
+    state.zone.before(image, ...bands, whole, fade);
+    make('feMergeNode', { in: id + '-seen' }, state.zone);
+    return { image, bands, slope, box: '', shows: 0 };
+  }
+  if (mode > 1) { const state = build(); state.free.push(piece(state)); spare.push(state); }
+  function idle(state, panel) {
+    const part = state.parts.get(panel);
+    state.parts.delete(panel);
+    if (part.shows) part.slope.setAttribute('slope', part.shows = 0);
+    part.box = '';
+    state.free.push(part);
   }
   // A menu under another one ends where that one starts, so that both are the same glass.
+  // Each menu has a shape of its own, as strong as the menu is, so its blur fades with it.
   function blur(layer, panels, cut) {
-    const sigma = 12;
     let state = layers.get(layer);
     if (!state) {
-      const id = 'wh-under-' + ++count;
-      const filter = make('filter', { id, x: '0%', y: '0%', width: '100%', height: '100%',
-        primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, defs);
-      if (cut) filter.setAttribute('filterUnits', 'userSpaceOnUse');
-      const zone = make('feImage', { preserveAspectRatio: 'none', result: 'zone' }, filter);
-      const soft = !cut && make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sigma, result: 'soft' }, filter);
-      if (soft) make('feComposite', { in: 'soft', in2: 'zone', operator: 'in', result: 'inside' }, filter);
-      make('feComposite', { in: 'SourceGraphic', in2: 'zone', operator: 'out', result: 'outside' }, filter);
-      if (soft) make('feComposite', { in: 'inside', in2: 'outside', operator: 'arithmetic', k2: 1, k3: 1 }, filter);
-      layers.set(layer, state = { filter, zone, soft, shape: '', resting: cut ? [] : rest(layer) });
-      layer.style.setProperty('--wh-under', 'url("#' + id + '")');
+      layers.set(layer, state = !cut && spare.pop() || build(cut));
+      state.resting = cut ? [] : rest(layer);
+      layer.style.setProperty('--wh-under', 'url("#' + state.id + '")');
       layer.setAttribute('data-wh-under', '');
     }
     const at = layer.getBoundingClientRect(), zoom = layer.currentCSSZoom || 1;
@@ -977,21 +1057,32 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
       return [(b.left - at.left) / zoom - slid, (b.top - at.top) / zoom, b.width / zoom, b.height / zoom,
         Math.min(parseFloat(style.borderTopLeftRadius) || 0, b.width / zoom / 2, b.height / zoom / 2)];
     });
-    const shape = boxes + (cut ? '/' + at.width + ',' + at.height : '');
+    const shows = panels.map(strength), shape = boxes.join(';') + (cut ? '/' + at.width + ',' + at.height : '');
+    for (const panel of [...state.parts.keys()]) if (!panels.includes(panel)) idle(state, panel);
+    panels.forEach((panel, i) => {
+      let part = state.parts.get(panel);
+      if (!part) state.parts.set(panel, part = state.free.pop() || piece(state));
+      if (part.shows !== shows[i]) part.slope.setAttribute('slope', part.shows = shows[i]);
+      if (part.box === String(boxes[i])) return;
+      part.box = String(boxes[i]);
+      const [left, top, width, height, round] = boxes[i], x = Math.floor(left), y = Math.floor(top), w = Math.ceil(left + width) - x, h = Math.ceil(top + height) - y;
+      part.image.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="' + ns + '" width="' + w + '" height="' + h + '"><rect x="' + (left - x) + '" y="' + (top - y) +
+        '" width="' + width + '" height="' + height + '" rx="' + round + '"/></svg>'));
+      ['x', 'y', 'width', 'height'].forEach((k, n) => part.image.setAttribute(k, [x, y, w, h][n]));
+      [[0, round], [round, 0]].forEach(([dx, dy], i) => {
+        const l = Math.ceil(left + dx), t = Math.ceil(top + dy), wide = Math.floor(left + width - dx) - l, high = Math.floor(top + height - dy) - t;
+        ['x', 'y', 'width', 'height'].forEach((k, n) => part.bands[i].setAttribute(k, [l, t, Math.max(0, wide), Math.max(0, high)][n]));
+      });
+    });
     if (state.shape === shape) return;
     state.shape = shape;
     // Room for its shadow.
     if (cut) ['x', 'y', 'width', 'height'].forEach((k, i) =>
       state.filter.setAttribute(k, [-60, -60, at.width / zoom + 120, at.height / zoom + 120][i]));
-    const x = Math.floor(Math.min(...boxes.map(b => b[0]))), y = Math.floor(Math.min(...boxes.map(b => b[1])));
-    const w = Math.ceil(Math.max(...boxes.map(b => b[0] + b[2]))) - x;
-    const h = Math.ceil(Math.max(...boxes.map(b => b[1] + b[3]))) - y;
-    const image = '<svg xmlns="' + ns + '" width="' + w + '" height="' + h + '">' + boxes.map(b =>
-      '<rect x="' + (b[0] - x) + '" y="' + (b[1] - y) + '" width="' + b[2] + '" height="' + b[3] + '" rx="' + b[4] + '"/>').join('') + '</svg>';
-    state.zone.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent(image));
-    const pad = sigma * 3;
-    for (const [node, box] of [[state.zone, [x, y, w, h]], [state.soft || state.zone, cut ? [x, y, w, h] : [x - pad, y - pad, w + 2 * pad, h + 2 * pad]]])
-      ['x', 'y', 'width', 'height'].forEach((k, i) => node.setAttribute(k, box[i]));
+    if (!state.soft) return;
+    const pad = sigma * 3, x = Math.floor(Math.min(...boxes.map(b => b[0]))) - pad, y = Math.floor(Math.min(...boxes.map(b => b[1]))) - pad;
+    const w = Math.ceil(Math.max(...boxes.map(b => b[0] + b[2]))) + pad - x, h = Math.ceil(Math.max(...boxes.map(b => b[1] + b[3]))) + pad - y;
+    ['x', 'y', 'width', 'height'].forEach((k, i) => state.soft.setAttribute(k, [x, y, w, h][i]));
   }
   // The hidden sidebar, shown on hover, lies over the chat and its title. The chat blurs
   // under it, as it does under a menu, until it has faded out again. The title is cut
@@ -1032,7 +1123,7 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     const row = direct ? null : document.querySelector('.dframe-sidebar [data-popup-open]');
     tips(now);
     for (const card of [...cards.keys()]) if (!card.isConnected) cards.delete(card);
-    for (const inner of mode > 1 ? document.querySelectorAll('.cds-menu-scroller, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel, [data-cds="Combobox"].bg-surface-popover.shadow-panel, .cds-toast[data-front] > .bg-surface-popover') : document.querySelectorAll('[data-cds="PreviewCard"]')) {
+    for (const inner of mode > 1 ? document.querySelectorAll('.cds-menu-scroller, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel, [data-cds="Combobox"].bg-surface-popover.shadow-panel, .cds-toast[data-front] > .bg-surface-popover, [data-wh-crew]') : document.querySelectorAll('[data-cds="PreviewCard"]')) {
       const card = inner.closest('[data-cds="PreviewCard"]');
       if (card) {
         const held = card.hasAttribute('data-wh-wait');
@@ -1054,17 +1145,19 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
         }
       }
       if (mode < 2) continue;
-      const menu = inner.closest('.bg-surface-popover.shadow-panel, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel');
+      const menu = inner.closest('.bg-surface-popover.shadow-panel, [data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"].shadow-panel, [data-wh-crew]');
       if (!menu || open.has(menu) || !menu.checkVisibility({ visibilityProperty: true })) continue;
       if (menu.closest('.dframe-root') || menu.matches('.cds-dialog-card')) continue;
       const b = menu.getBoundingClientRect();
       if (!b.width || !b.height) continue;
+      // One that can't be seen has nothing to blur, whether it stays in the page or not.
+      const seen = strength(menu) > 0;
       let covered = false;
       for (const layer of frames) {
         const a = layer.getBoundingClientRect();
         if (layer.contains(menu)) { covered = false; break; }
         if (b.left >= a.right || b.right <= a.left || b.top >= a.bottom || b.bottom <= a.top) continue;
-        over.set(layer, [...over.get(layer) || [], menu]);
+        if (seen) over.set(layer, [...over.get(layer) || [], menu]);
         covered = true;
       }
       if (covered) open.add(menu);
@@ -1074,7 +1167,7 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     for (const low of stack) {
       const a = low.getBoundingClientRect();
       const above = stack.filter(menu => {
-        if (menu === low || !(low.compareDocumentPosition(menu) === Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+        if (menu === low || !strength(menu) || !(low.compareDocumentPosition(menu) === Node.DOCUMENT_POSITION_FOLLOWING)) return false;
         const b = menu.getBoundingClientRect();
         return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
       });
@@ -1085,23 +1178,50 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     for (const layer of [...layers.keys()]) if (!over.has(layer) && !cuts.has(layer)) release(layer);
     for (const [layer, panels] of over) blur(layer, panels);
     for (const [layer, panels] of cuts) blur(layer, panels, true);
-    for (const menu of marked) if (!open.has(menu)) { menu.removeAttribute('data-wh-glass'); sized.unobserve(menu); }
+    // One that closed starts afresh when it opens again, such as the mod's lists, which stay in the page.
+    for (const menu of marked) if (!open.has(menu)) { menu.removeAttribute('data-wh-glass'); sized.unobserve(menu); lives.delete(menu); }
     for (const menu of open) { menu.setAttribute('data-wh-glass', ''); sized.observe(menu); }
     marked = open;
-    return [...layers.values()].map(l => l.shape).join('|');
+    quiet();
+    return [...layers.values()].map(l => l.shape + '*' + [...l.parts.values()].map(part => part.shows)).join('|');
   }
-  // Follow a menu while it opens or moves, and rest once it holds still.
+  // Follow a menu while it opens, moves or fades, and rest once it holds still. That is told
+  // by time: a fast screen draws twenty frames before a short fade is over.
   function follow() {
-    const now = update();
-    still = now === last ? still + 1 : 0;
+    const now = update(), at = performance.now();
+    if (now !== last) steady = at;
     last = now;
-    frame = still < 20 ? requestAnimationFrame(follow) : 0;
+    frame = at - steady < 350 ? requestAnimationFrame(follow) : 0;
+    // The end of one can go unnoticed, such as a fade that starts late. While any is open,
+    // look again now and then.
+    clearTimeout(later);
+    if (!frame && marked.size) later = setTimeout(glance, 400);
+  }
+  function glance() {
+    if (update() !== last) moved();
+    else if (marked.size) later = setTimeout(glance, 400);
   }
   function moved() {
     cancelAnimationFrame(frame);
-    still = 0;
+    steady = performance.now();
     follow();
   }
+  // An open menu, or something around it, that starts to fade is followed from then on.
+  // One that had faded out where it stands is opening again.
+  const fades = event => {
+    if (event.propertyName !== 'opacity') return;
+    const mine = [...marked].filter(menu => event.target.contains(menu));
+    for (const menu of mine) if (lives.get(menu)?.over) lives.delete(menu);
+    if (mine.length) moved();
+  };
+  document.addEventListener('transitionstart', fades, true);
+  // A sign that starts moving while a layer is blurred, such as a chat that begins to work,
+  // rests with the others.
+  const begun = event => {
+    if (stilled.size && event.target.closest?.('.dframe-root')) quiet(true);
+    for (const [layer, state] of layers) if (state.soft && layer.contains(event.target)) state.resting = new Set([...state.resting, ...rest(layer)]);
+  };
+  document.addEventListener('animationstart', begun, true);
   // A change inside an open menu, such as its highlight moving from item to item, leaves
   // the menu where it is: only its size matters, which is watched on its own.
   const changes = new MutationObserver(list => { if (list.some(m => !m.target.parentElement?.closest('[data-wh-glass]'))) moved(); });
@@ -1394,13 +1514,26 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
   hosts.observe(document.body, { childList: true });
   const portals = document.getElementById('portal-root');
   if (portals) hosts.observe(portals, { childList: true });
-  addEventListener('resize', moved);
-  globalThis.whMenus = { stop() {
+  // With nothing open there is nothing to follow, only a last look once the window is at rest.
+  let resting = 0;
+  const resized = () => {
+    if (marked.size || layers.size || floats.size || stilled.size) return moved();
+    clearTimeout(resting);
+    resting = setTimeout(moved, 200);
+  };
+  addEventListener('resize', resized);
+  globalThis.whMenus = { look: moved, stop() {
     document.removeEventListener('animationstart', shown, true);
     cancelAnimationFrame(frame);
+    clearTimeout(later);
     clearTimeout(wait);
     clearTimeout(tipped);
     document.removeEventListener('pointerover', enter, true);
+    document.removeEventListener('transitionstart', fades, true);
+    document.removeEventListener('animationstart', begun, true);
+    document.removeEventListener('transitionrun', dimmed, true);
+    for (const nodes of stilled.values()) for (const node of nodes) node.removeAttribute('data-wh-stilled');
+    stilled.clear();
     changes.disconnect();
     peeks.disconnect();
     clearTimeout(faded);
@@ -1410,7 +1543,8 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     for (const root of document.querySelectorAll('[data-wh-peek]')) root.removeAttribute('data-wh-peek');
     sized.disconnect();
     hosts.disconnect();
-    removeEventListener('resize', moved);
+    removeEventListener('resize', resized);
+    clearTimeout(resting);
     for (const layer of [...layers.keys()]) release(layer);
     for (const menu of marked) menu.removeAttribute('data-wh-glass');
     for (const card of document.querySelectorAll('[data-wh-wait]')) card.removeAttribute('data-wh-wait');
@@ -2439,7 +2573,7 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
   function draw() {
     drawing = 0;
     for (const [node, state] of marked) {
-      const on = node.isConnected && (state.timer || hovered === node || drag?.node === node);
+      const on = node.isConnected && !node.closest('[data-wh-crew]:not([data-shown])') && (state.timer || hovered === node || drag?.node === node);
       for (const axis of ['y', 'x']) {
         const style = on && getComputedStyle(node)[axis === 'y' ? 'overflowY' : 'overflowX'];
         const at = on && /auto|scroll/.test(style) ? shape(node, axis) : null;
@@ -2584,7 +2718,8 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
     for (const [name, hear] of holds) addEventListener(name, hear, true);
     document.documentElement.addEventListener('pointerleave', left);
   }
-  globalThis.whBars = { stop() {
+  // The chips' lists aren't part of the page's body, so they say when they open and close.
+  globalThis.whBars = { see(node) { find([node], true); redraw(); }, stop() {
     added.disconnect();
     cancelIdleCallback(frame);
     document.removeEventListener('scroll', scrolled, true);
@@ -2640,7 +2775,8 @@ ${picked}:not(:focus-visible, :has(:focus-visible)) {
   const approval = ':is([data-approval-prompt], [data-approval-card-root], .epitaxy-approval-card)';
   // Menus, and the popups that open beside them, such as usage and context.
   const popup = ':is(.bg-surface-popover.shadow-panel:has(.cds-menu-scroller), :is([data-cds="Popover"], [data-cds="PreviewCard"], [data-surface="popover"], [data-cds="Combobox"].bg-surface-popover).shadow-panel:not(.dframe-root *))';
-  const menu = `${calm} ${popup}:not(.cds-dialog-card, :has(${approval}), ${approval} *)`;
+  // The mod's own lists are made like them.
+  const menu = `${calm} :is(${popup}, [data-wh-crew]):not(.cds-dialog-card, :has(${approval}), ${approval} *)`;
   // A menu's parts read a value it sets. With the conditions above in front of each part,
   // any change in a menu, such as its highlight moving, would restyle most of the page.
   // The weight stands in for those conditions, so the rules still win over the app's.
@@ -2731,12 +2867,16 @@ ${calm} .cds-message-bubble:has(textarea) { background-color: color-mix(in srgb,
   // stay, as do the ones that mark a selected item or a question to answer.
   const asks = `${approval}, ${approval} *, [data-ask-user-question] *, :has(${approval})`;
   const bare = see => `@media not (forced-colors: active) {
-${calm} :is(.bg-surface-popover.shadow-panel, .cds-dialog-card):not(${asks}) { --wh-edge: light-dark(transparent, #faf9f512); }
+${calm} :is(.bg-surface-popover.shadow-panel, .cds-dialog-card, [data-wh-crew]):not(${asks}) { --wh-edge: light-dark(transparent, #faf9f512); }
 ${calm} .shadow-card-ring:not(${asks}, input, textarea, [contenteditable], .absolute, [data-cds="UserMessage"] *, [class*="--cds-ring-color"],
   [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [data-selected="true"], [data-state="checked"], [aria-current]:not([aria-current="false"])) {
   --cds-ring-color: transparent;
   background-image: linear-gradient(light-dark(#1f1e1d08, #faf9f508) 0 0);
 }
+/* The title bar's chips keep only the colored outline of a warning. */
+${calm} > :is([data-wh-usage], [data-wh-agents]) { --wh-rim: transparent; }
+/* The side panel's open tab is told by its fill, like a chosen chat. */
+${calm} [data-vtb-id]:has([role="tab"][aria-selected="true"]) > [data-vtb-underlay] { border-color: transparent !important; }
 /* The line above your name. */
 ${calm} .dframe-sidebar .df-bottom-tray { --df-tray-hairline: transparent !important; border-top-color: transparent !important; }
 ${calm} .dframe-sidebar .df-bottom-tray::before { border-color: transparent !important; }
@@ -2771,12 +2911,14 @@ ${calm} .epitaxy-root :is(.epitaxy-fence, .epitaxy-diff):not(${asks}) { backgrou
   const glass = `
 @keyframes wh-shown { from { --wh-shown: 0; } to { --wh-shown: 1; } }
 @media not (forced-colors: active) {
+/* Kept to the layer itself. Handed down, it has every element of the page styled anew as a menu opens and closes. */
+@property --wh-under { syntax: "*"; inherits: false; }
 ${calm} [data-wh-under] { filter: var(--wh-under); }
 /* What the script found moving in a blurred layer rests, so the blur isn't drawn again on
    every step. */
-[data-wh-rests]:is(*, #wh, #wh #wh),
-[data-wh-rests]:is(*, #wh, #wh #wh)::before,
-[data-wh-rests]:is(*, #wh, #wh #wh)::after { animation-play-state: paused !important; }
+:is([data-wh-rests], [data-wh-stilled]):is(*, #wh, #wh #wh),
+:is([data-wh-rests], [data-wh-stilled]):is(*, #wh, #wh #wh)::before,
+:is([data-wh-rests], [data-wh-stilled]):is(*, #wh, #wh #wh)::after { animation-play-state: paused !important; }
 /* Solid: Chat's button sits inside what scrolls, so it can't blur that. */
 ${calm} [data-jump-to-latest] {
   background-color: ${paperTone};
@@ -2791,14 +2933,15 @@ ${calm} .dframe-root:not([data-engine-glass]) .dframe-pane-col::before { backgro
 /* The switcher's track stays as it is. Only the bubble that slides lets the
    glass through. Its color is a variable, whichever way the app draws it. */
 ${calm} :is([data-chrome-switcher], .df-app-switch, [data-compact-mode-switcher], .dframe-sidebar [data-cds="SegmentedControl"]),
-${calm} :is([data-chrome-switcher], .df-app-switch, [data-compact-mode-switcher], .dframe-sidebar [data-cds="SegmentedControl"]) * {
+${/* One by one, as the browser skips each at once where that ancestor isn't there. */ ['[data-chrome-switcher]:not(.wh-a)', '.df-app-switch:not(.wh-a)', '[data-compact-mode-switcher]:not(.wh-a)', '.dframe-sidebar [data-cds="SegmentedControl"]'].map(t => calm + ' ' + t + ' *').join(',\n')} {
   --cds-segmented-control-thumb: light-dark(#fdfcf980, #faf9f529);
 }
 }`;
   // The hidden sidebar, while it is shown on hover: glass, once what is under it blurs.
   const peeking = opacity => `@media not (forced-colors: active) {
 ${calm} .dframe-root[data-wh-peek][data-collapsed] aside.dframe-sidebar > .dframe-sidebar-body.dframe-sidebar-body { background: color-mix(in srgb, var(--wh-tint) ${opacity}%, transparent) !important; }
-${calm} .dframe-root[data-wh-peek] .dframe-chrome-peek-band { visibility: hidden; }
+/* Unseen, but still there: it keeps the title it covers, which is cut away, from taking clicks. */
+${calm} .dframe-root[data-wh-peek] .dframe-chrome-peek-band { background: none !important; border-color: transparent !important; box-shadow: none !important; }
 }`;
   // Dialogs open beside the layout, not in it, so blur the layout itself. The
   // app keeps some closed dialogs ready, with a backdrop that is see-through.
@@ -2828,8 +2971,8 @@ ${flat ? `/* Without transparency, a plain veil over the page: darker in dark mo
 ${calm} .cds-dialog-backdrop, ${calm} .cds-dialog[data-nested-dialog-open]::after { background-color: light-dark(#faf9f5a6, #0000008c) !important; }
 ${calm} .cds-dialog-backdrop { backdrop-filter: none !important; }
 ${calm} :is(.cds-dialog, .cds-dialog-card)[data-nested-dialog-open]:not(:has(${approval})) { filter: none !important; }
-${calm} > [data-wh-usage] { transition: opacity 0.2s; }
-${calm}:has(${behind}) > [data-wh-usage] { opacity: 0.4; pointer-events: none; }
+${calm} > :is([data-wh-usage], [data-wh-agents]) { transition: opacity 0.2s, box-shadow 2s linear, background-color 2s linear; }
+${calm}:has(${behind}) > :is([data-wh-usage], [data-wh-agents]) { opacity: 0.4; pointer-events: none; }
 ` : `/* The blur waits a moment for the dialog to be built, so the fade doesn't stall. It
    comes in a few steps: each one blurs the whole window anew, and doing that on every
    frame of a fast screen can leave the graphics card behind, which shows as a flash. */
@@ -2840,17 +2983,19 @@ ${calm} .dframe-root { will-change: filter; }
 ${calm} .cds-dialog[data-open]:not(.cds-dialog-card, :has(${approval})) { will-change: filter; }
 ${calm} .dframe-root:not(:has(.cds-dialog-card)) { transition: filter 0.2s steps(8); }
 ${calm}:has(${behind}) .dframe-root:not(:has(.cds-dialog-card)) { transition-delay: 50ms; }
-${calm}:has(.cds-dialog-backdrop[data-open][data-cds-waited]) .dframe-root:not(:has(.cds-dialog-card)) { transition-delay: 0s; }
+${calm}:has(.cds-dialog-backdrop[data-cds-waited]:not([data-closed])) .dframe-root:not(:has(.cds-dialog-card)) { transition-delay: 0s; }
 ${calm}:has(${behind}) .dframe-root:not(:has(.cds-dialog-card)) { filter: blur(${blur}px) !important; }
 /* Anything moving under the blur, such as the working sign, would have the whole window
    blurred again on every step, and the graphics card can drop a frame. It rests meanwhile. */
-/* A rule for every element that also has :has() in it makes any small change anywhere, such as
-   a menu's highlight moving, restyle the whole page. So the condition sets a value instead. */
+/* A rule for every element, or a value handed down to every element, restyles the whole page
+   as a dialog opens and closes. So this only says when, and the script marks what moves. */
+@property --wh-still { syntax: "*"; inherits: false; }
 ${calm}:has(${behind}) .dframe-root:not(:has(.cds-dialog-card)) { --wh-still: 1; }
-@container style(--wh-still: 1) { .dframe-root :is(*, *::before, *::after) { animation-play-state: paused !important; } }
 /* Plan usage sits in the title bar, outside the layout, so it blurs on its own. */
-${calm} > [data-wh-usage] { transition: filter 0.2s steps(8); }
-${calm}:has(${behind}) > [data-wh-usage] { filter: blur(${blur / 2}px); pointer-events: none; }
+${calm} > :is([data-wh-usage], [data-wh-agents]) { transition: filter 0.2s steps(8), box-shadow 2s linear, background-color 2s linear; }
+${calm}:has(${behind}) > [data-wh-agents] [data-wh-tri] > i { animation-play-state: paused; }
+${calm}:has(${behind}) > [data-wh-agents] [data-wh-snake] > i::before, ${calm}:has(${behind}) > [data-wh-agents] [data-wh-snake] > i::after { animation-play-state: paused; }
+${calm}:has(${behind}) > :is([data-wh-usage], [data-wh-agents]) { filter: blur(${blur / 2}px); pointer-events: none; }
 ${calm} .cds-dialog-backdrop, ${calm} .cds-dialog::after { background-color: transparent !important; }
 ${calm} .cds-dialog-backdrop { backdrop-filter: none !important; }
 /* A dialog with another one open over it, such as Settings under Add payment method.
@@ -2928,6 +3073,12 @@ ${calm} .cds-dialog-card:not([data-cds-mobile-sheet], :has(${approval})) {
     const replyIn = 'html[data-dframe] :is([data-epitaxy-transcript-region], [data-claude-chat-column])';
     const titleAll = ':is([data-testid="session-title-split"], [data-title-lead], [data-title-rename], [data-chat-header] .shell-title-start h2)';
     const titleText = ':is([data-testid="session-title-split"], [data-title-lead], [data-chat-header] .shell-title-start h2)';
+    // A rule for any element is tried on every one. The browser skips it at once where it names an
+    // ancestor that isn't there, but can't when several stand together in :is(). So these are
+    // written one by one. The :not() that matches nothing keeps them as strong as they were.
+    // Many elements have some data-testid above them: there, whether it's this one is asked first.
+    const inTitle = (root, rest) => ['[data-testid="session-title-split"]:not(h1.wh-a) :where([data-testid="session-title-split"] *)', '[data-title-lead]:not(h1.wh-a) ', '[data-chat-header] .shell-title-start h2 '].map(t => root + ' ' + t + rest).join(',\n');
+    const words = ':not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *, .sr-only)';
     return `
 ${s.sans ? `/* Claude's "system" font choice swaps its own typeface for Segoe UI. */
 html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]),
@@ -2956,6 +3107,20 @@ ${s.serif ? `[data-claude-chat-column] :is(h1, h2):not([data-approval-prompt] *)
 }
 [data-claude-chat-column] h1:not([data-approval-prompt] *) { font-size: 26px !important; line-height: 1.25 !important; }
 [data-claude-chat-column] h2:not([data-approval-prompt] *) { font-size: 21px !important; line-height: 1.3 !important; }` : ''}
+/* Approval and question cards. Text in second place, such as the numbers beside the choices, is
+   at least as strong as Claude's own, which on the mod's papers takes a stronger ink. */
+html[data-dframe] :is([data-approval-prompt]:not([data-settings-item]), .epitaxy-approval-card) {
+  --cds-text-secondary: light-dark(color-mix(in srgb, ${inkTone} 75%, ${softTone}), color-mix(in srgb, ${inkTone} 40%, ${softTone})) !important;
+  --cds-text-muted: light-dark(color-mix(in srgb, ${inkTone} 75%, ${softTone}), color-mix(in srgb, ${inkTone} 40%, ${softTone})) !important;
+}
+${s.warm ? `/* Boxes inside them stand as far from the card as in Claude's own: in dark mode its surfaces
+   0, 1, 2 and 3 are 37, 23, 17 and 17 steps darker than its card. */
+html[data-dframe] :is([data-approval-prompt]:not([data-settings-item]), .epitaxy-approval-card) {
+  --cds-surface-0: light-dark(var(--wt-side), rgb(from ${paperTone} calc(r - 37) calc(g - 37) calc(b - 37))) !important;
+  --cds-surface-1: light-dark(var(--wt-chat), rgb(from ${paperTone} calc(r - 23) calc(g - 23) calc(b - 23))) !important;
+  --cds-surface-2: light-dark(color-mix(in srgb, var(--wt-chat), var(--wt-paper)), rgb(from ${paperTone} calc(r - 17) calc(g - 17) calc(b - 17))) !important;
+  --cds-surface-3: light-dark(#fff, rgb(from ${paperTone} calc(r - 17) calc(g - 17) calc(b - 17))) !important;
+}` : ''}
 ${s.warm ? `/* Claude sets its colors again inside each panel, so the tone goes there too. */
 html[data-dframe] .dframe-root, html[data-dframe] .dframe-root .cds-root:not(${approval}, ${approval} *) {
   --cds-surface-0: var(--wt-side) !important;
@@ -3043,7 +3208,9 @@ ${replyIn} :not(pre) > code:not([data-approval-prompt] *) {
 ${s.see ? `/* While a question waits, Claude shows its card in place of the message box. The solid
    strip behind that area then comes back, so it is cleared here too. */
 html[data-dframe] main.dframe-content:has([data-cds="AskUserQuestion"], [data-ask-user-question]) { --wh-asks: 1; --cds-scroll-fade-strip-color: transparent !important; }
-@container style(--wh-asks: 1) { html[data-dframe] main.dframe-content *:not([data-cds="AskUserQuestion"], [data-cds="AskUserQuestion"] *, [data-ask-user-question], [data-ask-user-question] *, [data-approval-prompt], [data-approval-prompt] *) {
+/* Not inside the question card itself. */
+html[data-dframe] main.dframe-content :is([data-cds="AskUserQuestion"], [data-ask-user-question]) { --wh-asks: 0; }
+@container style(--wh-asks: 1) { html[data-dframe] main.dframe-content *:not([data-cds="AskUserQuestion"], [data-ask-user-question], [data-approval-prompt], [data-approval-prompt] *) {
   --cds-scroll-fade-strip-color: transparent !important;
 } }` : ''}
 ${s.see && s.box < 100 ? `/* The question card that takes the message box's place is as see-through as the
@@ -3144,13 +3311,13 @@ ${replyIn} :is(strong, b):not([data-approval-prompt] *) {
    of its header. Its icons are a font too, so they keep their own font and weight.
    Accessibility fonts chosen in Claude stay as they are. */
 html[data-dframe] ${titleAll},
-html[data-dframe] ${titleText} :not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *, .sr-only) {
+${inTitle('html[data-dframe]', words)} {
   font-size: calc(var(--cds-font-size-body) + 3px) !important;
   font-weight: 600 !important;
   font-variation-settings: "wght" 600 !important;
 }
 html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) ${titleAll},
-html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font]) ${titleText} :not([data-cds="Icon"], [data-cds="Icon"] *, [data-cds="Badge"], [data-cds="Badge"] *, .sr-only) {
+${inTitle('html[data-dframe]:not([data-dyslexic-font], [data-atkinson-font])', words)} {
   font-family: "anthropic-serif", var(--cds-font-voice) !important;
   letter-spacing: 0 !important;
 }
@@ -3192,17 +3359,17 @@ ${s.menus && s.see ? peeking(s.menuOpacity) : ''}
 /* The search field in Settings and other dialogs: see-through like the message box.
    Whichever of Claude's surface colors paints it becomes see-through, at the message
    box's opacity. */
-${s.see && s.box < 100 ? `html[data-dframe] :is(.cds-dialog-card, [role="dialog"]) :is(:has(> :is(input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i])), input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i]):not([data-approval-prompt] *) {
+${s.see && s.box < 100 ? `html[data-dframe] .cds-dialog-card :is(:has(> :is(input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i])), input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i]):not([data-approval-prompt] *),
+html[data-dframe] [role="dialog"] :where([role="dialog"] *):is(:has(> :is(input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i])), input[type="search"], input[role="searchbox"], input[placeholder*="search" i], input[aria-label*="search" i]):not([data-approval-prompt] *) {
   --cds-surface-0: ${boxPaper}; --cds-surface-1: ${boxPaper}; --cds-surface-2: ${boxPaper}; --cds-surface-3: ${boxPaper};
   --cds-surface-popover: ${boxPaper}; --cds-surface-panel: ${boxPaper};
 }` : ''}
-/* Plan usage in the empty title bar, left of the window's buttons. Point at it for the
-   reset time, or click it for Claude's own usage card, shown just under it. The rest
-   of the bar still drags the window. */
+/* Plan usage in the empty title bar, left of the window's buttons. Point at it for
+   Claude's own usage card, shown just under it. The rest of the bar still drags the window. */
 html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]) {
   transform: translate(calc(var(--wh-usage-r, 100vw) - 100%), var(--wh-usage-y, 36px)) !important;
 }
-[data-wh-usage] {
+[data-wh-usage], [data-wh-agents] {
   position: fixed; z-index: 30;
   -webkit-app-region: no-drag; app-region: no-drag; cursor: pointer;
   top: calc((env(titlebar-area-height, 36px) - 22px) / 2);
@@ -3210,10 +3377,13 @@ html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]
   /* A row, so the dot sits in the middle of the chip's height whatever the font. */
   display: flex; align-items: center; white-space: nowrap; box-sizing: border-box;
   height: 22px; padding: 0 9px; border-radius: 11px;
+  /* Whole pixels, so the gaps between the chips come out even. */
+  width: calc-size(max-content, round(up, size, 1px));
   font: 550 12px/22px var(--cds-font-sans, system-ui); font-variant-numeric: tabular-nums;
   color: ${inkTone};
-  background: ${s.see ? `color-mix(in srgb, var(--cds-surface-popover, ${paperTone}) ${s.box}%, transparent)` : `var(--cds-surface-popover, ${paperTone})`};
-  box-shadow: inset 0 0 0 1px light-dark(#1414131f, #faf9f524);
+  /* A light fill at rest. It gets its full strength back as a warning builds. */
+  background: color-mix(in srgb, var(--cds-surface-popover, ${paperTone}) calc(${(s.see ? s.box : 100) * .4}% + max(var(--wh-y, 0%) * .35, var(--wh-o, 0%), var(--wh-r, 0%)) * ${(s.see ? s.box : 100) * .006}), transparent);
+  box-shadow: inset 0 0 0 1px var(--wh-rim, light-dark(#1414131f, #faf9f524));
 }
 /* A dot before the words, in the color of how much is used: green up to 30%, turning
    yellow by 75%, and red when it's all used. */
@@ -3223,6 +3393,18 @@ html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]
   background: var(--wh-level, #3f9a5c);
   box-shadow: inset 0 0 0 0.5px light-dark(#14141333, #00000040);
 }
+/* Near the top the dot breathes, slowly and slightly. From 90% it does so a little faster,
+   and the border turns red; from 96% so do the words. With nothing left there is nothing to warn about: the bulb goes
+   out and the chip dims. */
+[data-wh-usage]:is([data-wh-near="1"], [data-wh-near="2"])::before { animation: wh-breath 3s ease-in-out infinite alternate; }
+[data-wh-usage][data-wh-near="2"]::before { animation-duration: 1.5s; }
+[data-wh-usage][data-wh-near="3"]::before { background: light-dark(#14141314, #faf9f512); box-shadow: inset 0 0 0 1px light-dark(#14141340, #faf9f540); }
+[data-wh-usage][data-wh-near="3"] { color: light-dark(#73726c, #97958c); }
+@keyframes wh-breath { to { opacity: .55; } }
+[data-wh-usage][data-wh-end] { color: light-dark(#a92a21, #ff8f85); }
+[data-wh-usage][data-wh-near="2"] { --wh-o: 100%; box-shadow: inset 0 0 0 1px light-dark(#d02f22a6, #ff5a4799); }
+${calm}:has(${behind}) > [data-wh-usage]::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { [data-wh-usage]::before { animation: none !important; } }
 /* The chip's tooltip, made like Claude's own, such as the Chat and Code switch's. */
 [data-wh-usage-tip] {
   position: fixed; z-index: 130; pointer-events: none; box-sizing: border-box;
@@ -3237,6 +3419,128 @@ html[data-wh-usage-open] .cds-popup-room:has([data-cds="Popover"] [role="meter"]
 }
 [data-wh-usage-tip][data-shown] { opacity: 1; scale: 1; }
 @media (prefers-reduced-motion: reduce) { [data-wh-usage-tip] { transition: none; } }
+/* A chip for running agents, left of plan usage and quieter than it. Its list
+   gets the glass of Claude's own usage card from the menus' rule, and is solid without it. */
+/* As the limit looks like running out too soon, it warms bit by bit: the dots go from gray to
+   yellow with a faint border (--wh-y), then both to orange (--wh-o) and red (--wh-r). Once it is red,
+   a warning sign flashes in the dots' place, more and more often. Only when the limit is about
+   to run out does a red ring spread from the border with each flash. The list says why. */
+[data-wh-agents] {
+  padding-left: 6px; font-weight: 450; transition: box-shadow 2s linear, background-color 2s linear;
+  color: color-mix(in oklab, light-dark(#a92a21, #ff8f85) var(--wh-r, 0%), ${inkTone});
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, light-dark(#d02f22, #ff5a47) var(--wh-r, 0%), color-mix(in oklab, light-dark(#e07b1fb3, #f2994aa6) var(--wh-o, 0%), color-mix(in oklab, light-dark(#d9a20059, #f2c94c47) var(--wh-y, 0%), var(--wh-rim, light-dark(#1414131f, #faf9f524)))));
+}
+[data-wh-agents] [data-wh-tri] > i {
+  transition: background-color 2s linear;
+  background: color-mix(in oklab, light-dark(#d02f22, #ff5a47) var(--wh-r, 0%), color-mix(in oklab, light-dark(#e07b1f, #f2994a) var(--wh-o, 0%), color-mix(in oklab, light-dark(#d9a200, #f2c94c) var(--wh-y, 0%), light-dark(#73726c, #a6a39a))));
+}
+/* A triangle's weight is low: a pixel up, its corners and tip sit evenly in the round end. */
+[data-wh-tri] > svg { position: absolute; inset: -2px -1px 0; width: 16px; height: 16px; opacity: 0; color: color-mix(in oklab, light-dark(#d02f22, #ff5a47) var(--wh-r, 0%), light-dark(#e07b1f, #f2994a)); transition: color 2s linear; }
+[data-wh-agents]::before { content: ""; position: absolute; inset: 0; border-radius: 11px; pointer-events: none; opacity: 0; background: light-dark(#1414131f, #faf9f52b); }
+@keyframes wh-turn { ${Array.from({ length: 37 }, (_, i) => { const swell = 1 + .09 * Math.sin(i * Math.PI / 6); return (i / .36).toFixed(2) + '% { transform: rotate(' + -10 * i + 'deg) translateY(' + (-4.2 * swell).toFixed(2) + 'px) scale(' + swell.toFixed(3) + '); }'; }).join(' ')} }
+/* Nothing running: the dots rest as one, still and dim. */
+[data-wh-agents][data-wh-idle] [data-wh-tri] > i { animation: none; transform: scale(1.7); background: light-dark(#c2bfb5, #66645d); }
+[data-wh-one] > :nth-child(4) { transition: color 1.2s ease; }
+[data-wh-one] > [data-wh-soft][data-wh-fast], [data-wh-foot][data-wh-fast] { color: light-dark(#a8482a, #f0a386); }
+[data-wh-foot] { display: block; padding: 6px 10px 4px; white-space: normal; }
+[data-wh-foot]:empty { display: none; }
+[data-wh-tri] { position: relative; flex: none; display: block; width: 14px; height: 14px; }
+[data-wh-tri] > i {
+  position: absolute; left: 50%; top: 50%; width: 3.5px; height: 3.5px; margin: -1.75px; border-radius: 50%;
+  background: light-dark(#73726c, #a6a39a); transform: rotate(var(--wh-at)) translateY(-4.2px);
+}
+/* Its center is the center of the pill's round end. */
+[data-wh-agents] [data-wh-tri] { margin: 0 5px 0 -2px; }
+[data-wh-agents] [data-wh-tri] > i { animation: wh-turn 8s linear infinite; animation-delay: var(--wh-late); }
+/* The sidebar's snake, drawn the same way: two arcs on one still ring. Resting, it is the dot. */
+[data-wh-snake] > i, [data-wh-agents] [data-wh-snake] > i {
+  /* An even size: an odd one is centered between pixels, and gets drawn half a pixel off. */
+  width: 14px; height: 14px; margin: -7px; transform: none; animation: none; background: none; transition: opacity .9s ease;
+  mask: radial-gradient(circle, transparent 4.1px, #000 4.6px, #000 6.2px, transparent 6.7px);
+}
+[data-wh-snake] > i::before, [data-wh-snake] > i::after {
+  --wh-c: color-mix(in oklab, light-dark(#d02f22, #ff5a47) var(--wh-r, 0%), color-mix(in oklab, light-dark(#e07b1f, #f2994a) var(--wh-o, 0%), color-mix(in oklab, light-dark(#d9a200, #f2c94c) var(--wh-y, 0%), light-dark(#73726c, #a6a39a))));
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(transparent 1%, var(--wh-c) 3%, var(--wh-c) 31%, transparent 33%);
+}
+/* A chat or an agent that uses the limit too fast by itself, here and in the sidebar. */
+[data-wh-hot="1"] { --wh-pace: light-dark(#d9a200, #f2c94c); }
+[data-wh-hot="2"] { --wh-pace: light-dark(#e07b1f, #f2994a); }
+[data-wh-hot="3"] { --wh-pace: light-dark(#d02f22, #ff5a47); }
+[data-wh-one] [data-wh-tri]:not([data-wh-snake]) > i { background: var(--wh-pace, light-dark(#73726c, #a6a39a)); }
+[data-wh-one] [data-wh-snake] > i::before, [data-wh-one] [data-wh-snake] > i::after { --wh-c: var(--wh-pace, light-dark(#73726c, #a6a39a)); }
+[data-wh-one][data-wh-tell] [data-wh-tri]::after, .dframe-sidebar li.sb-row[data-wh-working][data-wh-tell] [data-row-decoration]:is(*, #wh)::before {
+  content: "" !important; position: absolute; left: calc(50% - 8px); top: calc(50% - 9px); width: 16px; height: 16px; background: var(--wh-pace); clip-path: path(evenodd, "M8 1.6c.6 0 1.1.3 1.4.8l5.3 9.4c.6 1.1-.2 2.4-1.4 2.4H2.7c-1.2 0-2-1.3-1.4-2.4l5.3-9.4c.3-.5.8-.8 1.4-.8zM7.2 5.6v3.6h1.6V5.6zM7.1 10.5v1.8h1.8v-1.8z");
+}
+[data-wh-one][data-wh-tell] [data-wh-tri] > i, .dframe-sidebar li.sb-row[data-wh-working][data-wh-tell] [data-cds="Pulse"]:is(*, #wh), .dframe-sidebar li.sb-row[data-wh-working][data-wh-tell] [data-row-decoration]:is(*, #wh)::after { visibility: hidden; }
+/* Those in a list move only while it is open. */
+:is([data-wh-agents], [data-wh-crew][data-shown]) [data-wh-snake] > i::before { animation: wh-ahead 3.6s linear infinite; }
+:is([data-wh-agents], [data-wh-crew][data-shown]) [data-wh-snake] > i::after { animation: wh-behind 3.6s linear infinite; }
+[data-wh-crew][data-shown] [data-wh-tri]:not([data-wh-snake]) > i { animation: wh-turn 8s linear infinite; animation-delay: var(--wh-late); }
+/* A ring that spreads from a chip or from a chat in the sidebar: red with a warning, green
+   when one finishes, and yellow when Claude asks something. */
+[data-wh-ring] { position: fixed; z-index: 30; pointer-events: none; overflow: visible; color: light-dark(#d02f22, #ff5a47); }
+[data-wh-ring="ask"] { color: var(--wt-wait, light-dark(#a86400, #f5c04a)); }
+[data-wh-ring="done"] { color: light-dark(#2f9150, #5fc981); }
+[data-wh-agents][data-wh-idle] [data-wh-snake] > i { transform: scale(.4); opacity: 0; background: none; }
+[data-wh-agents][data-wh-idle] [data-wh-snake] > i::before, [data-wh-agents][data-wh-idle] [data-wh-snake] > i::after { animation: none; }
+[data-wh-snake]::before { content: ""; position: absolute; left: 50%; top: 50%; width: 6.6px; height: 6.6px; margin: -3.3px; border-radius: 50%; opacity: 0; background: light-dark(#c2bfb5, #66645d); transition: opacity .9s ease; }
+[data-wh-agents][data-wh-idle] [data-wh-snake]::before { opacity: 1; }
+/* Text, margins and buttons as in Claude's own plan usage card. */
+[data-wh-crew] {
+  position: fixed; z-index: 129; width: 510px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 8px 6px; border-radius: 14px;
+  -webkit-app-region: no-drag; app-region: no-drag;
+  font: 400 13px/17px var(--cds-font-sans, system-ui); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: ${inkTone}; background: light-dark(#ffffff, #30302e);
+  box-shadow: 0 0 0 1px ${edgeLine}, 0 2px 6px light-dark(#1414130a, #0003), 0 12px 32px light-dark(#14141324, #0006);
+  opacity: 0; visibility: hidden;
+}
+/* It fades in, but closes at once: a fade can end before a busy page takes away the blur. */
+[data-wh-crew][data-shown] { opacity: 1; visibility: visible; transition: opacity 100ms ease-out; }
+[data-wh-crew]::before { content: ""; position: absolute; inset: -8px 0 auto; height: 8px; }
+[data-wh-crew] :is([data-wh-head], [data-wh-soft], [data-wh-foot]:not([data-wh-fast])) { color: ${softTone}; }
+[data-wh-head] { display: flex; align-items: center; justify-content: space-between; min-height: 20px; padding: 6px 4px 6px 10px; }
+[data-wh-head] > button { all: unset; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 5px; font-size: 12px; font-weight: 435; line-height: 20px; cursor: pointer; color: light-dark(#a92a21, #ff8f85); }
+[data-wh-head] > button:disabled { color: light-dark(#73726c, #97958c); opacity: .6; cursor: default; }
+[data-wh-head] > button:not(:disabled):is(:hover, :focus-visible) { background: light-dark(#d02f2217, #ff5a4726); }
+[data-wh-head] > button:focus-visible { box-shadow: 0 0 0 2px light-dark(#14141366, #faf9f580); }
+/* A long list scrolls between its title and its last line. It ends in half a row, which says
+   that there is more. */
+[data-wh-rows] { max-height: min(294px, calc(100vh - 150px)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+[data-wh-rows][data-wh-long] { margin-right: -6px; padding-right: 16px; }
+[data-wh-one] { display: grid; grid-template-columns: 22px minmax(0, 1fr) 121px var(--wh-sum, 129px) 26px; align-items: center; height: 28px; padding: 0 4px 0 10px; border-radius: 8px; }
+[data-wh-one]:is(:hover, :focus-within) { background: light-dark(#1414130a, #faf9f50d); }
+[data-wh-one] > b { width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--wh-dot); }
+/* Waiting for you: the same beacon as in the sidebar, while the list is open. */
+[data-wh-one] > b[data-wh-waits] { position: relative; }
+[data-wh-one] > b[data-wh-waits]::before, [data-wh-one] > b[data-wh-waits]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--wh-dot); opacity: 0; }
+[data-wh-crew][data-shown] b[data-wh-waits]::before, [data-wh-crew][data-shown] b[data-wh-waits]::after { animation: wh-beacon 3.2s cubic-bezier(.2, .6, .35, 1) infinite; }
+[data-wh-crew][data-shown] b[data-wh-waits]::before { animation-delay: -1.6s; }
+[data-wh-one] > [data-wh-name] { overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+[data-wh-one] { cursor: pointer; }
+[data-wh-name] { outline: none; border-radius: 4px; }
+[data-wh-one]:hover:not(:has(> button:hover)) > [data-wh-name], [data-wh-name]:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+[data-wh-name]:focus-visible { box-shadow: 0 0 0 2px light-dark(#14141366, #faf9f580); }
+[data-wh-one] > [data-wh-bad] { color: light-dark(#a92a21, #ff8f85); }
+[data-wh-one] > :nth-child(4) { text-align: right; }
+[data-wh-crew][data-wh-stops] { width: 536px; }
+/* An agent's row says its tokens and its share. */
+[data-wh-crew]:not([data-wh-of-chats]) { --wh-sum: 221px; width: 602px; }
+[data-wh-crew][data-wh-stops]:not([data-wh-of-chats]) { width: 628px; }
+[data-wh-stops] [data-wh-one] { grid-template-columns: 22px minmax(0, 1fr) 121px var(--wh-sum, 129px) 52px; }
+[data-wh-one] > button {
+  all: unset; display: grid; place-items: center; justify-self: end; min-width: 22px; height: 22px; box-sizing: border-box; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 435;
+}
+[data-wh-one] > button:not([data-wh-sure])::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: light-dark(#73726c, #a6a39a); }
+[data-wh-one] > button:is(:hover, :focus-visible) { background: light-dark(#14141314, #faf9f51f); }
+[data-wh-one] > button[data-wh-sure] { padding: 0 6px; color: light-dark(#a92a21, #ff8f85); background: light-dark(#d02f2217, #ff5a4726); }
+[data-wh-one] > button:focus-visible { box-shadow: 0 0 0 2px light-dark(#73726c, #a6a39a); }
+[data-wh-one] > button:focus-visible { box-shadow: 0 0 0 2px light-dark(#14141366, #faf9f580); }
+[data-wh-one] > button:is(:hover, :focus-visible)::before { background: light-dark(#a92a21, #ff8f85); }
+[data-wh-one] > button[data-wh-clear]::before, [data-wh-one] > button[data-wh-clear]::after { content: ""; grid-area: 1 / 1; width: 11px; height: 1.5px; border-radius: 1px; background: light-dark(#73726c, #a6a39a); transform: rotate(45deg); }
+[data-wh-one] > button[data-wh-clear]::after { transform: rotate(-45deg); }
+[data-wh-one] > button[data-wh-clear]:is(:hover, :focus-visible)::before, [data-wh-one] > button[data-wh-clear]:is(:hover, :focus-visible)::after { background: light-dark(#141413, #faf9f5); }
+@media (prefers-reduced-motion: reduce) { [data-wh-crew][data-shown] { transition: none; } [data-wh-crew][data-shown] b[data-wh-waits]:is(*, #wh)::before, [data-wh-crew][data-shown] b[data-wh-waits]:is(*, #wh)::after { animation: none; } [data-wh-crew][data-shown] [data-wh-tri] > i:is(*, #wh), [data-wh-crew][data-shown] [data-wh-snake] > i:is(*, #wh)::before, [data-wh-crew][data-shown] [data-wh-snake] > i:is(*, #wh)::after { animation: none; } [data-wh-agents] [data-wh-tri] > i, [data-wh-agents] [data-wh-snake] > i::before, [data-wh-agents] [data-wh-snake] > i::after { animation: none !important; } [data-wh-agents][data-wh-sign] [data-wh-tri] > i { opacity: 0; } [data-wh-agents][data-wh-sign] [data-wh-tri] > svg { opacity: 1; } :is([data-wh-agents], [data-wh-tri] > i, [data-wh-one] > :nth-child(4)) { transition: none; } }
 /* Sidebar rows: Chat's are as tall as Code's, and shorter with Compact mode. Both grow
    with the sidebar text size, which only applies with the refined sidebar; otherwise they
    follow Claude's own 14px. Claude sizes Code's rows from --df-row-h and Chat's on its
@@ -3485,16 +3789,16 @@ ${strip} [data-chrome-switcher] {
 ${strip} [data-chrome-switcher]:has(> [data-wh-switch]) { width: 40px !important; min-width: 0 !important; height: 24px !important; border-radius: 12px; }
 ${strip} [data-chrome-switcher]:not(:has([role="radio"])) { display: none !important; }
 /* Each part by itself: a wrapper without a box of its own cannot hide what it holds. */
-${strip} [data-wh-switch] ~ *, ${strip} [data-wh-switch] ~ * *,
-${strip} [data-wh-switch] ~ *::before, ${strip} [data-wh-switch] ~ *::after,
-${strip} [data-wh-switch] ~ * *::before, ${strip} [data-wh-switch] ~ * *::after { opacity: 0 !important; transition: none !important; }
-${strip} [data-wh-switch] ~ :has([role="radio"]), ${strip} [data-wh-switch] ~ * :has([role="radio"]) { position: static !important; overflow: visible !important; pointer-events: auto !important; }
-${strip} [data-wh-switch] ~ [role="radio"], ${strip} [data-wh-switch] ~ * [role="radio"] {
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ *, ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * *,
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ *::before, ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ *::after,
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * *::before, ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * *::after { opacity: 0 !important; transition: none !important; }
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ :has([role="radio"]), ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * :has([role="radio"]) { position: static !important; overflow: visible !important; pointer-events: auto !important; }
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ [role="radio"], ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * [role="radio"] {
   position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important;
   min-width: 0 !important; margin: 0 !important; aspect-ratio: auto !important; cursor: default; app-region: no-drag;
 }
-${strip} [data-wh-switch] ~ [role="radio"][aria-checked="true"], ${strip} [data-wh-switch] ~ * [role="radio"][aria-checked="true"] { pointer-events: none !important; }
-${strip} [data-wh-switch] ~ [role="radio"][aria-checked="false"], ${strip} [data-wh-switch] ~ * [role="radio"][aria-checked="false"] { z-index: 2 !important; pointer-events: auto !important; }
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ [role="radio"][aria-checked="true"], ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * [role="radio"][aria-checked="true"] { pointer-events: none !important; }
+${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ [role="radio"][aria-checked="false"], ${strip} :where([data-chrome-switcher]) > [data-wh-switch] ~ * [role="radio"][aria-checked="false"] { z-index: 2 !important; pointer-events: auto !important; }
 ${strip} [data-chrome-switcher]:has(> [data-wh-switch]):has(:focus-visible) { outline: 2px solid light-dark(#c6613f, #d97757); outline-offset: 2px; }
 [data-wh-switch] { display: none; }
 ${strip} [data-wh-switch] { display: block; position: absolute; inset: 0; width: 40px; height: 24px; pointer-events: none; }
@@ -3521,6 +3825,13 @@ ${strip}${paged} .dframe-chrome-bar { --wh-rows: 2; }
 /* Claude ends the bar with a 12px spacer. At 4px, plus the gap before it, the last button
    sits 8px from the edge, in line with the buttons in a panel's header below. */
 ${strip}${paged} .dframe-chrome-bar > [data-chrome-end-slot] ~ .w-3 { width: 4px !important; }
+/* What Claude puts in the window's corner, such as the incognito button on Chat's home
+   page, goes just left of the window's buttons, not under them. */
+${strip}${paged} .dframe-chrome-bar > .dframe-chrome-page-part.contents:not([data-chrome-end-slot], .dframe-chrome-title-slot):has(button, a[href]) {
+  display: flex !important; align-items: center; gap: 4px;
+  position: absolute; grid-area: auto; top: 0; height: env(titlebar-area-height, 36px);
+  right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px);
+}
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-lead { grid-area: 1 / 1 / 2 / -1; justify-self: start; }
 ${strip}${paged} .dframe-chrome-bar > .dframe-chrome-title-slot {
   grid-column: 1;
@@ -3569,7 +3880,10 @@ ${floating} > main.dframe-content.dframe-content.dframe-content${page} > .dframe
   background: transparent !important;
   clip-path: inset(0 0 0 var(--wh-left) round var(--wh-inner) 0 0 0);
 }
-${floating} > main.dframe-content > .dframe-content-inner::before { display: none; }
+${s.see ? '' : `/* The rounded cut above stops the blur in Claude's own page and panel headers, and at 85% color
+   the words that scroll under them would show. Solid, as Claude makes them for opaque toolbars. */
+${floating} > main.dframe-content :is([data-cds="Page"] [data-cds-part="page-header-ground"], [data-cds="Toolbar"] > [data-cds-part="toolbar-ground"]) { --_toolbar-ground-fill: 100% !important; }
+`}${floating} > main.dframe-content > .dframe-content-inner::before { display: none; }
 /* No line where the sidebar ends, also when a theme brings its own glass. */
 html[data-dframe] .dframe-root:not([data-collapsed], [data-experiment], [data-phone-layout]) .dframe-sidebar { border-color: transparent !important; border-image: none !important; }
 ` : ''}`;
@@ -3728,6 +4042,40 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   text-rendering: geometricPrecision;
 }`;
 
+  // The browser files each rule under a class, attribute or tag its last part names, and tries
+  // it only on elements that have that. With a choice there, :is(.a, .b), it can't, and tries it
+  // on every element whenever the whole page is styled, as on every step of a sidebar drag. So
+  // such a rule goes in once per choice, as :where(.a):is(.a, .b) and :where(.b):is(.a, .b).
+  // That matches the same elements, and :where() leaves the rule's strength as it was.
+  const cut = (text, marks) => {
+    const parts = [''];
+    let deep = 0, quote = '';
+    for (const c of text) {
+      if (quote) { if (c === quote) quote = ''; }
+      else if (c === '"' || c === "'") quote = c;
+      else if (c === '(' || c === '[') deep++;
+      else if (c === ')' || c === ']') deep--;
+      if (deep < (c === ')' ? 0 : 1) && !quote && marks.includes(c)) parts.push('');
+      else parts[parts.length - 1] += c;
+    }
+    return parts;
+  };
+  const perChoice = selector => {
+    const last = cut(selector, ' >~+\n').pop();
+    if (!last.startsWith(':is(')) return [selector];
+    const choices = cut(cut(last.slice(4), ')')[0], ',').flatMap(one => perChoice(one.trim()));
+    // A choice that names nothing to file it under would be tried on every element all the same.
+    if (choices.length < 2 || choices.some(one => !/^([\w.[]|:where\()/.test(cut(one, ' >~+\n').pop()))) return [selector];
+    return choices.map(one => selector.slice(0, -last.length) + ':where(' + one + ')' + last);
+  };
+  const filed = css => {
+    try {
+      // Comments, then stretches up to a bracket or semicolon: a rule's head ends in one that opens.
+      return css.replace(/\/\*[\s\S]*?\*\/|(?:(?!\/\*)[^{};])+\{?/g, part =>
+        part.endsWith('{') && part.includes(':is(') && !/^\s*[@/]/.test(part) ? '\n' + cut(part.slice(0, -1), ',').flatMap(one => perChoice(one.trim())).join(',\n') + ' {' : part);
+    } catch { return css; }
+  };
+
   async function swap(c, text) {
     const state = pages.get(c);
     if (!state || state.text === text) return;
@@ -3735,7 +4083,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     state.key = undefined;
     state.text = text;
     try {
-      const key = await c.insertCSS(text);
+      const key = await c.insertCSS(filed(text));
       if (closed || turn !== state.turn) c.removeInsertedCSS(key).catch(() => {});
       else state.key = key;
       if (old) await c.removeInsertedCSS(old).catch(() => {});
@@ -4091,7 +4439,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   chip.tabIndex = 0;
   chip.style.display = 'none';
   const root = document.documentElement;
-  // Its tooltip looks and waits like Claude's own, in place of the system's plain one.
+  // A tooltip like Claude's own, only for when the plan wheel, and so its card, isn't there.
   const tip = document.createElement('div');
   tip.setAttribute('data-wh-usage-tip', '');
   tip.setAttribute('aria-hidden', 'true');
@@ -4100,7 +4448,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   function hint(now) {
     clearTimeout(tipping);
     tipping = setTimeout(() => {
-      if (!tip.textContent || chip.style.display === 'none' || root.hasAttribute('data-wh-usage-open')) return;
+      if (wheel() || !tip.textContent || chip.style.display === 'none' || root.hasAttribute('data-wh-usage-open')) return;
       const r = chip.getBoundingClientRect(), wide = tip.offsetWidth;
       tip.style.top = Math.round(r.bottom + 5) + 'px';
       tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - wide - 8, (r.left + r.right - wide) / 2))) + 'px';
@@ -4154,6 +4502,8 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   };
   const panes = new MutationObserver(replace);
   for (const frame of document.querySelectorAll('.dframe-root')) panes.observe(frame, { attributes: true });
+  // Claude's own buttons in the window's corner come and go with the page.
+  for (const part of document.querySelectorAll('.dframe-chrome-bar > .dframe-chrome-page-part:not(.dframe-chrome-title-slot)')) panes.observe(part, { childList: true, subtree: true });
   addEventListener('resize', replace);
   chip.addEventListener('pointerenter', place);
   const wheel = () => document.querySelector('.dframe-sidebar button:has([data-ring-arc])');
@@ -4168,9 +4518,11 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   }
   let held = null, wasOpen = false, giveUp = 0;
   const watch = new MutationObserver(() => { if (!held?.matches('[data-popup-open]')) let_go(); });
-  function let_go() { clearTimeout(giveUp); watch.disconnect(); held = null; root.removeAttribute('data-wh-usage-open'); }
+  function let_go() { clearTimeout(giveUp); watch.disconnect(); held = null; root.removeAttribute('data-wh-usage-open'); if (pointed) ended(); }
   // Where the card goes: under the chip, as it is now.
+  // Set at the top of the page, a value has everything in it styled anew: not on every step of a resize.
   function card() {
+    if (!root.hasAttribute('data-wh-usage-open')) return;
     const r = chip.getBoundingClientRect();
     root.style.setProperty('--wh-usage-r', Math.round(r.right) + 'px');
     root.style.setProperty('--wh-usage-y', Math.round(r.bottom + 6) + 'px');
@@ -4179,8 +4531,8 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     const b = wheel();
     if (!b) return;
     if (wasOpen || b.matches('[data-popup-open]')) { if (b.matches('[data-popup-open]')) b.click(); return; }
-    place();
     root.setAttribute('data-wh-usage-open', '');
+    place();
     held = b;
     watch.observe(b, { attributes: true, attributeFilter: ['data-popup-open'] });
     b.click();
@@ -4191,9 +4543,85 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   // A press outside the card may already close it, so a click then must not reopen it.
   const press = () => { wasOpen = !!wheel()?.matches('[data-popup-open]'); };
   const pick = () => { toggle(); wasOpen = false; };
+  // Pointing at the chip opens the card, and it closes when the pointer has left both, like
+  // the other chips' lists. Claude's card takes the keyboard as it opens, so where you were
+  // typing is kept: a key pressed while the card is open goes there, and so does the
+  // keyboard once it has closed.
+  let pointed = false, before = null, opening = 0, leaving = 0, typed = 0, back = 0;
+  const isOpen = () => !!wheel()?.matches('[data-popup-open]');
+  function giveBack() {
+    const { node, range, from, to } = before || {};
+    if (!node?.isConnected || node === document.activeElement) return;
+    node.focus({ preventScroll: true });
+    try {
+      if (range) { const all = getSelection(); all.removeAllRanges(); all.addRange(range); }
+      else if (typeof from === 'number') node.setSelectionRange(from, to);
+    } catch {}
+  }
+  function keep() {
+    const node = document.activeElement, writes = node?.matches?.('textarea, input, [contenteditable]:not([contenteditable="false"])');
+    if (!writes) return null;
+    const all = getSelection(), range = node.isContentEditable && all.rangeCount && node.contains(all.anchorNode) ? all.getRangeAt(0).cloneRange() : null;
+    let from = null, to = null;
+    try { from = node.selectionStart; to = node.selectionEnd; } catch {}
+    return { node, range, from, to };
+  }
+  function ended() {
+    pointed = false;
+    clearTimeout(leaving); leaving = 0;
+    document.removeEventListener('pointerover', over, true);
+    // Claude hands the keyboard to its wheel a moment after closing.
+    const mine = before;
+    back = Date.now() + 400;
+    for (const wait of [0, 60, 200]) setTimeout(() => { if (mine && before === mine && !pointed && lost()) giveBack(); }, wait);
+  }
+  const lost = () => { const at = document.activeElement; return !at || at === document.body || at === wheel() || usageCard(at); };
+  const usageCard = node => { const card = node instanceof Element && node.closest('[data-cds="Popover"]'); return !!card && !!card.querySelector('[role="meter"]'); };
+  const within = e => { const r = chip.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom || usageCard(e.target); };
+  const shut = () => { leaving = 0; if (pointed && isOpen()) wheel().click(); };
+  const leave = () => { clearTimeout(opening); if (pointed && !leaving) leaving = setTimeout(shut, 200); };
+  const over = e => { if (within(e)) { clearTimeout(leaving); leaving = 0; } else leave(); };
+  function point() {
+    clearTimeout(opening);
+    if (isOpen() || !wheel()) return;
+    before = keep();
+    pointed = true;
+    document.addEventListener('pointerover', over, true);
+    wasOpen = false;
+    toggle();
+  }
+  const enter = e => {
+    clearTimeout(leaving); leaving = 0;
+    // A chip that slides under a resting pointer while you type isn't pointed at.
+    if (e.pointerType === 'touch' || Date.now() - typed < 600) return;
+    clearTimeout(opening);
+    opening = setTimeout(point, 250);
+  };
+  // To Claude the chip lies outside its card, where a press closes it. While it's open by
+  // pointing, a press on the chip changes nothing. One elsewhere is where you go next.
+  const hold = e => {
+    if (!pointed || !(e.target instanceof Node)) return;
+    if (chip.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); }
+    else if (e.type === 'pointerdown') before = null;
+  };
+  const write = e => {
+    typed = Date.now();
+    if (!pointed && back > typed && lost()) giveBack();
+    if (!pointed || !before || ['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+    // Tab goes into the card, which then stays until it's closed.
+    if (e.key === 'Tab') { pointed = false; before = null; document.removeEventListener('pointerover', over, true); return; }
+    giveBack();
+    // Claude may close the card itself as the keyboard leaves it.
+    clearTimeout(leaving); leaving = setTimeout(shut, 120);
+  };
+  chip.addEventListener('pointerenter', enter);
+  chip.addEventListener('pointerleave', leave);
+  root.addEventListener('pointerleave', leave);
+  addEventListener('keydown', write, true);
+  for (const kind of ['pointerdown', 'mousedown', 'click']) addEventListener(kind, hold, true);
   const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); pick(); } };
   chip.addEventListener('pointerdown', press);
-  chip.addEventListener('click', pick);
+  chip.addEventListener('click', e => { if (e.pointerType !== 'touch' && !wasOpen && !isOpen()) point(); else pick(); });
   chip.addEventListener('keydown', key);
   // A link in the card, such as See all, opens Settings but leaves the card open. Once
   // Claude has followed the link, the wheel's own toggle closes the card.
@@ -4312,22 +4740,35 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     if (percent !== null) Object.assign(last, { p: percent, period, scope, resets, day, dayAt, from: 'words', drawn });
     else if (drawn !== null) Object.assign(last, { p: drawn, period, scope: null, resets: null, day: null, dayAt: 0, from: 'ring', drawn });
     else if ((last.resets && now > last.resets) || (last.dayAt && now > last.dayAt + 86400000)) Object.assign(last, { p: null, period: null, resets: null, day: null, dayAt: 0, from: '' });
+    dress(last);
+  }
+  function dress(last) {
+    const now = Date.now();
     if (last.p === null) { chip.style.display = 'none'; unhint(); return; }
+    let text = '', hint = '';
     const until = last.resets && last.resets > now ? last.resets : null;
     const covers = last.scope && !/^all\\b/i.test(last.scope) ? ' \u00b7 ' + last.scope : '';
     const limit = named(last.period) + (last.scope ? ' \u00b7 ' + last.scope : '') + ' limit';
     const used = Math.min(100, Math.max(0, Number(last.p) || 0));
-    chip.style.setProperty('--wh-level', used <= 30 ? '#3f9a5c' : used <= 75 ? 'color-mix(in oklch, #d4a72c ' + ((used - 30) / 0.45).toFixed(1) + '%, #3f9a5c)' : 'color-mix(in oklch, #d1453b ' + ((used - 75) / 0.25).toFixed(1) + '%, #d4a72c)');
-    chip.textContent = 'Usage ' + last.p + '%' + (last.period ? ' (' + last.period.toLowerCase() + covers + ')' : '') + (until ? ' \\u00b7 ' + due(until) : last.day ? ' \\u00b7 Resets ' + last.day : '');
-    tip.textContent = until ? limit + ' \\u00b7 Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' \\u00b7 Resets ' + last.day : '') : '';
+    chip.style.setProperty('--wh-level', used <= 50 ? '#3f9a5c' : used <= 80 ? 'color-mix(in oklch, #d4a72c ' + ((used - 50) / 0.3).toFixed(1) + '%, #3f9a5c)' : 'color-mix(in oklch, #d1453b ' + ((used - 80) / 0.2).toFixed(1) + '%, #d4a72c)');
+    if (used >= 80) chip.setAttribute('data-wh-near', used >= 100 ? '3' : used >= 90 ? '2' : '1'); else chip.removeAttribute('data-wh-near');
+    chip.toggleAttribute('data-wh-end', used >= 96 && used < 100);
+    text = 'Usage ' + last.p + '%' + (last.period ? ' (' + last.period.toLowerCase() + covers + ')' : '') + (until ? ' \\u00b7 ' + due(until) : last.day ? ' \\u00b7 Resets ' + last.day : '');
+    hint = until ? limit + ' \\u00b7 Resets ' + new Date(until).toLocaleString([], until - now > 86400000 ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit' }) : last.period ? limit + (last.day ? ' \\u00b7 Resets ' + last.day : '') : '';
     // The limit has reset, but Claude still shows the share from before it. That number is
     // no longer true, so the chip says when it reset until Claude shows a new one.
     if (gone) {
       chip.style.setProperty('--wh-level', '#3f9a5c');
-      chip.textContent = 'Usage reset at ' + new Date(gone).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      tip.textContent = "Claude hasn't shown new usage yet";
+      chip.removeAttribute('data-wh-near');
+      chip.removeAttribute('data-wh-end');
+      text = 'Usage reset at ' + new Date(gone).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      hint = "Claude hasn't shown new usage yet";
     }
-    chip.setAttribute('aria-label', chip.textContent + (tip.textContent ? '. ' + tip.textContent : ''));
+    // Only what changed: writing the same text again has hundreds of elements styled anew.
+    if (chip.textContent !== text) chip.textContent = text;
+    if (tip.textContent !== hint) tip.textContent = hint;
+    const label = text + (hint ? '. ' + hint : '');
+    if (chip.getAttribute('aria-label') !== label) chip.setAttribute('aria-label', label);
     chip.style.display = '';
     place();
   }
@@ -4338,13 +4779,19 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   layers.observe(document.body, { childList: true });
   timer = setInterval(scan, 30000);
   scan();
-  globalThis.whUsage = { stop() {
+  globalThis.whUsage = { when, look: show, stop() {
     clearInterval(timer); clearTimeout(lazy); clearTimeout(settled);
     layers.disconnect();
     panes.disconnect();
     cancelAnimationFrame(placing);
     removeEventListener('resize', replace);
     removeEventListener('click', follow);
+    clearTimeout(opening); clearTimeout(leaving);
+    root.removeEventListener('pointerleave', leave);
+    removeEventListener('keydown', write, true);
+    for (const kind of ['pointerdown', 'mousedown', 'click']) removeEventListener(kind, hold, true);
+    document.removeEventListener('pointerover', over, true);
+    pointed = false;
     let_go();
     clearTimeout(tipping);
     chip.remove();
@@ -4400,7 +4847,10 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
       // Without word on what a chat is doing, it is simply working, as Claude shows it.
       const [behind, idle] = drawn === 'working' || drawn === 'waiting' ? work.get(key) || [] : (work.delete(key), []);
       // While a chat waits for you, whatever still goes on is in the background.
-      const agents = behind === 1 && (drawn === 'waiting' || (drawn === 'working' && idle === 1));
+      // Claude's word on background work is often missing, so what the agents chip knows of
+      // this chat counts too: 2 is only agents running, 1 is agents beside a reply.
+      const crew = drawn === 'working' || drawn === 'waiting' ? globalThis.whAgents?.crewOf?.(key) || 0 : 0;
+      const agents = drawn === 'waiting' ? behind === 1 || crew > 0 : drawn === 'working' && (crew === 2 || behind === 1 && idle === 1);
       const state = drawn === 'working' ? news.get(key) || null : drawn;
       set(row, 'data-wh-working', agents ? 'agents' : drawn === 'working' ? '' : null);
       set(row, 'data-wh-state', state);
@@ -4446,7 +4896,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     work = now;
     mark();
   };
-  globalThis.whProjects = { due, told, stop() {
+  globalThis.whProjects = { due, told, mark, stop() {
     clearInterval(timer); clearTimeout(wait);
     asked?.(false); asked = null;
     rows.disconnect();
@@ -4643,6 +5093,922 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   } };
 })`;
 
+  // What a million tokens of each kind cost: new, written, read again.
+  const PRICE = `(name => /haiku/i.test(name) ? [.1, .5, .01] : /sonnet/i.test(name) ? [2, 10, .1] : /fable|mythos/i.test(name) ? [8, 40, .2] : [4, 20, .2])`;
+  // The chips for running agents and active chats.
+  const agents = `(on => {
+  const STOPS = on === 2;
+  globalThis.whAgents?.stop();
+  if (!on || !document.body) return;
+  const root = document.documentElement;
+  // Shared by both chips: asking for a new look, or for an agent to be stopped.
+  let ask = null, asking = 0, wanted = null;
+  const rowOf = id => [...document.querySelectorAll('.dframe-sidebar li.sb-row')].find(row => row.closest('[data-row-key]')?.getAttribute('data-row-key').endsWith(id));
+  const send = what => { wanted = what; if (ask) { clearTimeout(asking); const tell = ask; ask = null; wanted = null; tell(what); } };
+  // The chat that is open, and the agent to show once its chat has opened.
+  let here = '', heading = null;
+  const afar = one => !!one.home && one.home !== here;
+  const titled = id => (rowOf(id)?.querySelector('[data-row-label]')?.textContent || '').trim().slice(0, 80) || 'another chat';
+  // Chats stopped here, which have not finished.
+  const cut = new Set();
+  // How warm each chat and each agent is by itself, for its mark here and in the sidebar.
+  const warm = { chats: new Map(), agents: new Map() };
+  // One chip and its list: the agents of every chat, or the chats Claude is replying in.
+  function panel(chats) {
+    const hot = chats ? warm.chats : warm.agents, lines = new Map();
+    let real = [], drawn = '', busy = 0;
+    const make = (mark, text) => { const n = document.createElement('span'); if (mark) n.setAttribute(mark, ''); if (text) n.textContent = text; return n; };
+    function tri() {
+      const n = make('data-wh-tri');
+      // The sidebar's own marks: a snake for a chat that is replying, three dots for agents.
+      if (chats) { n.setAttribute('data-wh-snake', ''); n.append(document.createElement('i')); return n; }
+      for (const k of [0, 1, 2]) {
+        const dot = document.createElement('i');
+        dot.style.setProperty('--wh-at', -120 * k + 'deg');
+        dot.style.setProperty('--wh-late', -8 * k / 3 + 's');
+        n.append(dot);
+      }
+      return n;
+    }
+    const chip = document.createElement('div'), count = document.createElement('span'), card = document.createElement('div');
+    chip.setAttribute('data-wh-agents', '');
+    chip.toggleAttribute('data-wh-chats', chats);
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('aria-expanded', 'false');
+    chip.tabIndex = 0;
+    const dots = tri(), sign = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    sign.setAttribute('viewBox', '0 0 16 16');
+    sign.setAttribute('aria-hidden', 'true');
+    // A rounded triangle with the mark cut out of it.
+    shape.setAttribute('d', 'M8 1.6c.6 0 1.1.3 1.4.8l5.3 9.4c.6 1.1-.2 2.4-1.4 2.4H2.7c-1.2 0-2-1.3-1.4-2.4l5.3-9.4c.3-.5.8-.8 1.4-.8zM7.2 5.6v3.6h1.6V5.6zM7.1 10.5v1.8h1.8v-1.8z');
+    shape.setAttribute('fill', 'currentColor');
+    shape.setAttribute('fill-rule', 'evenodd');
+    sign.append(shape);
+    dots.append(sign);
+    chip.append(dots, count);
+    card.setAttribute('data-wh-crew', '');
+    card.toggleAttribute('data-wh-stops', STOPS);
+    card.toggleAttribute('data-wh-of-chats', chats);
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-label', chats ? 'Active chats' : 'Agents');
+    root.append(chip, card);
+    const span = s => s >= 60 ? Math.floor(s / 60) + 'm ' + s % 60 + 's' : s + 's';
+      const spent = one => Math.max(0, Math.round(((one.state === 'working' ? Date.now() : one.ended || one.started) - one.started) / 1000));
+    const ending = new Map();
+    const said = one => one.state === 'working' && ending.has(one.id) ? 'Stopping\u2026' : one.waits ? 'Waiting for you' : ({ working: 'Working ', failed: 'Failed after ', finished: 'Finished in ', stopped: 'Stopped at ' })[one.state] + span(spent(one));
+    const times = new Map(), sums = new Map(), head = make('data-wh-head'), foot = make('data-wh-foot'), rows = document.createElement('div');
+    rows.setAttribute('data-wh-rows', '');
+    // Room for the scrollbar, only when there is one.
+    const fit = () => rows.toggleAttribute('data-wh-long', rows.scrollHeight > rows.clientHeight + 1);
+    const counted = one => one.tokens ? (one.tokens < 9950 ? (one.tokens / 1000).toFixed(1) : Math.round(one.tokens / 1000)) + 'k tokens' : '';
+    const used = one => [chats ? '' : counted(one), partUsed(one)].filter(Boolean).join(' \u00b7 ');
+    // A chat in the cloud can only be stopped from its own message box. So its chat is opened,
+    // and Claude's own stop button there is pressed. A message box that isn't marked as that
+    // very chat's is left alone.
+    const cloudy = id => /(^|:)(session|cse)_\\w{12,}$/.test(id);
+    const tail = id => id.slice(id.lastIndexOf('_') + 1);
+    function pressed(id) {
+      const boxes = [...document.querySelectorAll('[data-perf-region="composer"][data-session-id]')].filter(n => n.getAttribute('data-session-id').endsWith(tail(id)));
+      const button = boxes.length === 1 && boxes[0].querySelector('button[data-testid="code-prompt-stop"]');
+      if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return false;
+      button.click();
+      return true;
+    }
+    async function reach(one) {
+      if (pressed(one.id)) return;
+      const row = rowOf(one.id)?.querySelector('[data-row-main-button]');
+      if (row) { close(); row.click(); }
+      for (let i = 0; row && i < 80; i++) {
+        await new Promise(done => setTimeout(done, 100));
+        // It may have ended by itself, or the list may be gone.
+        if (!ending.has(one.id) || !chip.isConnected) return;
+        if (pressed(one.id)) return;
+      }
+      cut.delete(one.id);
+      if (row) open();
+      finish(one.id, row ? "Couldn't stop it from here, so it is still working. Press Stop beside its message box." : "This chat isn't in the sidebar right now, so it can't be stopped from here.");
+    }
+    // Asks once more in the button itself, since Claude stops an agent at once.
+    let note = '', noted = 0;
+    function stopper(one) {
+      const button = document.createElement('button');
+      let sure = 0;
+      const calm = () => { clearTimeout(sure); sure = 0; button.textContent = ''; button.removeAttribute('data-wh-sure'); button.setAttribute('aria-label', 'Stop ' + one.name); };
+      button.type = 'button';
+      calm();
+      button.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        if (!sure) {
+          button.textContent = 'Stop?';
+          button.setAttribute('data-wh-sure', '');
+          button.setAttribute('aria-label', 'Stop ' + one.name + '? Press again to stop it');
+          sure = setTimeout(calm, 4000);
+          return;
+        }
+        clearTimeout(sure);
+        const id = one.id;
+        ending.set(id, setTimeout(() => finish(id, chats ? "Claude hasn't stopped it. Open the chat to stop it there." : "Claude hasn't stopped it. You can stop it in Claude's Background tasks."), 12000));
+        button.remove();
+        beat();
+        if (chats) cut.add(id);
+        if (chats && cloudy(id)) { reach(one); return; }
+        send(chats ? { chat: id } : afar(one) ? { stop: id, from: one.home } : { stop: id });
+        chip.focus({ preventScroll: true });
+      });
+      return button;
+    }
+    // Takes a row that is done out of this list. Nothing in Claude changes.
+    const cleared = new Set();
+    let whole = [];
+    const over = one => one.state !== 'working' && !one.waits;
+    function clear(ids) {
+      for (const id of ids) cleared.add(id);
+      real = real.filter(one => !cleared.has(one.id));
+      drawn = '';
+      draw();
+      beat();
+      place();
+      chip.focus({ preventScroll: true });
+    }
+    // Every row that is done, also those past the most it lists.
+    const sweep = document.createElement('button');
+    sweep.type = 'button';
+    sweep.textContent = 'Clear finished';
+    sweep.addEventListener('click', () => clear([...whole, ...real].filter(over).map(one => one.id)));
+    function clearer(one) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('data-wh-clear', '');
+      button.setAttribute('aria-label', 'Clear ' + one.name + ' from this list');
+      button.addEventListener('click', () => clear([one.id]));
+      return button;
+    }
+    const say = words => { note = words; clearTimeout(noted); noted = setTimeout(() => { note = ''; beat(); }, 10000); beat(); };
+    // A row leads to what it names: a chat through its own row in the sidebar, and an agent
+    // through Claude's Background tasks, opened at it.
+    function visit(one) {
+      if (!chats && !afar(one)) { send({ show: one.id }); close(); return; }
+      const button = rowOf(chats ? one.id : one.home)?.querySelector('[data-row-main-button]');
+      if (!button) return say("This chat isn't in the sidebar right now, so it can't be opened from here.");
+      if (!chats) heading = { id: one.id, home: one.home, until: Date.now() + 20000 };
+      close();
+      button.click();
+    }
+    function finish(id, words) {
+      clearTimeout(ending.get(id));
+      ending.delete(id);
+      if (words) say(words);
+      draw();
+      beat();
+    }
+    function draw() {
+      times.clear();
+      sums.clear();
+      lines.clear();
+      head.textContent = chats ? 'Active chats' : 'Agents';
+      // Always there, and gray while there is nothing to clear.
+      sweep.disabled = !real.some(over);
+      head.append(sweep);
+      // Drawn again, it stays where it was scrolled to.
+      const down = rows.scrollTop;
+      rows.replaceChildren();
+      for (const one of real) {
+        const row = document.createElement('div'), name = make('data-wh-name', one.name), time = make(one.state === 'failed' && !one.waits ? 'data-wh-bad' : 'data-wh-soft', said(one));
+        row.setAttribute('data-wh-one', '');
+        name.setAttribute('role', 'link');
+        name.tabIndex = 0;
+        row.addEventListener('click', event => { if (event.isTrusted && !event.target.closest('button')) visit(one); });
+        name.addEventListener('keydown', event => { if (event.isTrusted && event.key === 'Enter') { event.preventDefault(); visit(one); } });
+        if (!chats && afar(one)) { const chat = titled(one.home); name.append(make('data-wh-soft', ' \u00b7 ' + chat)); row.title = one.name + ', in ' + chat; }
+        else if (one.model) name.append(make('data-wh-soft', ' \u00b7 ' + one.model));
+        const sum = make('data-wh-soft', used(one));
+        let mark = tri();
+        // Otherwise a dot in the colors of the sidebar's own.
+        if (one.state !== 'working' || one.waits) {
+          mark = document.createElement('b');
+          const red = 'light-dark(#c8372d, #ef6a5f)';
+          mark.style.setProperty('--wh-dot', one.waits ? 'var(--wt-wait, light-dark(#a86400, #f5c04a))' : one.state === 'finished' ? 'var(--wt-done, light-dark(#3f9a5c, #5fb87a))' : red);
+          mark.toggleAttribute('data-wh-waits', !!one.waits);
+        }
+        row.append(mark, name, time, sum);
+        lines.set(one, row);
+        if (one.state === 'working') {
+          times.set(one, time);
+          sums.set(one, sum);
+        }
+        if (STOPS && (chats ? one.id.startsWith('local_') || cloudy(one.id) : !afar(one) || one.home.startsWith('local_')) && one.state === 'working' && !ending.has(one.id)) row.append(stopper(one));
+        else if (over(one)) row.append(clearer(one));
+        rows.append(row);
+      }
+      if (!rows.isConnected) card.replaceChildren(head, rows, foot);
+      fit();
+      rows.scrollTop = down;
+    }
+    const calmer = matchMedia('(prefers-reduced-motion: reduce)');
+    // Not behind a dialog, where it would blur the chip anew on every step.
+    const lively = () => !document.hidden && !calmer.matches && getComputedStyle(chip).pointerEvents !== 'none';
+    // An agent has started: the chip and its words pulse softly. The more start at once, the
+    // more and the quicker, up to 2.5 a second.
+    const known = new Set();
+    function greet(list) {
+      const fresh = list.filter(one => one.state === 'working' && !known.has(one.id) && Date.now() - one.started < 10000).length;
+      for (const one of list) known.add(one.id);
+      if (!fresh || !lively()) return;
+      const how = { duration: Math.max(400, 1000 - 120 * (fresh - 1)), iterations: Math.min(7, 2 + fresh), easing: 'ease-in-out' };
+      chip.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { ...how, pseudoElement: '::before' });
+      count.animate([{ opacity: 1 }, { opacity: .55 }, { opacity: 1 }], how);
+    }
+    // The ring is a line drawn anew as it grows, not a stretched picture of one, so it keeps
+    // its thickness and stays as far from the sides as from the ends.
+    const rings = new Set();
+    // From a chip it stays within the title bar, and clear of the chip beside it.
+    function ripple(node, kind, times) {
+      const box = node.getBoundingClientRect(), left = Math.round(box.left), top = Math.round(box.top), wide = Math.round(box.right) - left, tall = Math.round(box.bottom) - top;
+      const round = Math.min(tall / 2, parseFloat(getComputedStyle(node).borderRadius) || 8);
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      ring.setAttribute('data-wh-ring', kind);
+      ring.setAttribute('aria-hidden', 'true');
+      Object.assign(ring.style, { left: left + 'px', top: top + 'px', width: wide + 'px', height: tall + 'px' });
+      for (const [name, value] of [['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.5']]) line.setAttribute(name, value);
+      ring.append(line);
+      root.append(ring);
+      rings.add(ring);
+      const at = (by, opacity) => ({ opacity, x: -by + 'px', y: -by + 'px', width: wide + 2 * by + 'px', height: tall + 2 * by + 'px', rx: round + by + 'px', ry: round + by + 'px' });
+      const move = line.animate([at(.75, .9), at(node === chip ? 4 : 7, 0)], { duration: 1600, iterations: times, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'both' });
+      move.onfinish = move.oncancel = () => { ring.remove(); rings.delete(ring); };
+    }
+    // One has finished: a green ring spreads twice from the chip, and from the chat it belongs
+    // to in the sidebar. Not for one that failed or was stopped.
+    const doing = new Set(), asks = new Set();
+    let begun = false;
+    function cheer(list) {
+      const done = list.filter(one => one.state === 'finished' && !one.waits && doing.has(one.id) && Date.now() - one.ended < 15000);
+      for (const one of list) { if (one.state === 'working') doing.add(one.id); else doing.delete(one.id); }
+      // Those that have just asked something. What was already waiting at the start is no news.
+      const asked = list.filter(one => one.waits && !asks.has(one.id));
+      asks.clear();
+      for (const one of list) if (one.waits) asks.add(one.id);
+      const news = begun ? asked : [];
+      begun = true;
+      if (!done.length && !news.length || !lively()) return;
+      ripple(chip, news.length ? 'ask' : 'done', 2);
+      const rows = [...document.querySelectorAll('.dframe-sidebar li.sb-row')];
+      const open = () => rows.find(row => row.matches('[data-selected]:not([data-selected="open"])')) || rows.find(row => row.matches('[data-selected]'));
+      const owners = new Map(chats ? [...done.map(one => [rowOf(one.id), 'done']), ...news.map(one => [rowOf(one.id), 'ask'])] : done.map(one => [one.home && rowOf(one.home) || open(), 'done']));
+      for (const [row, kind] of owners) {
+        const box = row?.getBoundingClientRect();
+        // Only where the row itself can be seen, not scrolled away or under something.
+        if (!box?.width || !row.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))) continue;
+        ripple(row, kind, 2);
+      }
+    }
+    function tally() {
+      const n = busy;
+      count.textContent = n + (chats ? ' active chat' : ' agent') + (n === 1 ? '' : 's');
+      // The three dots open out of one, and close into it again.
+      if (chip.hasAttribute('data-wh-idle') === !!n) {
+        const from = [...dots.querySelectorAll('i')].map(dot => getComputedStyle(dot).transform);
+        chip.toggleAttribute('data-wh-idle', !n);
+        if (lively()) dots.querySelectorAll('i').forEach((dot, i) => dot.animate([{ transform: from[i], offset: 0 }], { duration: 900, easing: 'cubic-bezier(.3, 0, .2, 1)' }));
+      }
+      place();
+    }
+    // The chats' chip sits left of the agents' one, which sits left of plan usage.
+    const beside = () => document.querySelector(chats ? '[data-wh-agents]:not([data-wh-chats])' : '[data-wh-usage]');
+    // Left of that, and of any button Claude puts in the title bar there.
+    function place() {
+      const usage = beside(), u = usage && usage.style.display !== 'none' ? usage.getBoundingClientRect() : null;
+      chip.style.right = u ? Math.round(innerWidth - u.left + 8) + 'px' : '';
+      const b = chip.getBoundingClientRect(), wide = b.width;
+      const near = [...document.querySelectorAll('.dframe-chrome-bar button, .dframe-root :is(.dframe-header, .epitaxy-titlebar, [role="tablist"]) :is(button, [role="tab"])')]
+        .map(n => [n, n.getBoundingClientRect()]).filter(([, r]) => r.width && r.bottom > b.top && r.top < b.bottom && r.left < b.right)
+        .filter(([n]) => n.checkVisibility({ visibilityProperty: true })).map(([, r]) => r);
+      let edge = b.right;
+      for (let tries = near.length; tries > 0; tries--) {
+        const hit = near.find(r => r.left < edge && r.right > edge - wide);
+        if (!hit) break;
+        edge = hit.left - 8;
+      }
+      if (edge !== b.right) chip.style.right = Math.round(innerWidth - edge) + 'px';
+      const r = chip.getBoundingClientRect();
+      card.style.top = Math.round(r.bottom + 6) + 'px';
+      const left = Math.round(Math.max(8, Math.min(innerWidth - card.offsetWidth - 8, r.right - card.offsetWidth, aside - card.offsetWidth - 8))) + 'px';
+      if (card.style.left !== left) { card.style.left = left; if (card.hasAttribute('data-shown')) globalThis.whMenus?.look(); }
+      unhide();
+    }
+    // Windows draws the page in Claude's Browser pane over everything in this one. For what
+    // carries this mark, Claude shows a still picture of that page instead, as it does for its
+    // own menus. The mark sits on an empty part of the list's size, there only while the list
+    // and the pane meet. If the pane stays, the list moves to its left where there is room.
+    const cover = document.createElement('div');
+    cover.setAttribute('data-occludes-electron-wcv', '');
+    cover.setAttribute('aria-hidden', 'true');
+    let aside = Infinity, checking = 0;
+    function meets() {
+      const a = card.getBoundingClientRect();
+      return [...document.querySelectorAll('[data-native-view-anchor]')].find(n => { const b = n.getBoundingClientRect(); return b.width && b.height && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; });
+    }
+    function uncover() { clearTimeout(checking); checking = 0; cover.remove(); }
+    function unhide() {
+      if (!card.hasAttribute('data-shown') || !meets()) { uncover(); return; }
+      const a = card.getBoundingClientRect();
+      cover.style.cssText = 'position:fixed;pointer-events:none;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px';
+      if (!cover.isConnected) document.body.append(cover);
+      if (!checking) checking = setTimeout(() => {
+        const pane = card.hasAttribute('data-shown') && meets(), left = pane && pane.hasAttribute('data-native-view-placed') ? pane.getBoundingClientRect().left : 0;
+        if (left - card.offsetWidth - 8 < 8) return;
+        aside = left;
+        place();
+      }, 500);
+    }
+    let timer = 0, tick = 0, settled = 0, placing = 0;
+    const later = (what, wait) => { clearTimeout(timer); timer = setTimeout(what, wait); };
+    const beat = () => {
+      for (const [one, time] of times) time.textContent = said(one);
+      for (const [one, sum] of sums) sum.textContent = used(one);
+      foot.textContent = note || words;
+    };
+    // How much longer each will go on: what those before it did that got as far. When too few
+    // did, a new one goes on for 10 times as long as so far, and from an hour on for as long again.
+    const lasts = age => Math.max(3 - Math.min(1, Math.max(0, (age - 1800) / 1800)), Math.min(10, 900 / Math.max(1, age)));
+    const toGo = one => { const age = Math.max(0, Date.now() - one.started) / 1000; return (chats ? 0 : habits.left(age)) || (lasts(age) - 1) * age; };
+    const past = new Map(), full = {};
+    let heat = 0;
+    const long = s => s < 90 ? 'a minute' : s < 5400 ? Math.round(s / 60) + ' minutes' : s < 129600 ? Math.round(s / 3600) + ' hours' : Math.round(s / 86400) + ' days';
+    // How fast each goes, in dollars a second. For a chat: what it and its agents used over the
+    // last ten minutes. For an agent: its average so far, without its first two minutes, when it
+    // reads to get started, or a count catching up, which say nothing about its speed.
+    const bases = new Map(), trips = new Map();
+    const partOf = one => { const its = (spending.get(one.id) || []).filter(x => Date.now() - x[0] < 600000); return its.reduce((sum, x) => sum + x[1], 0); };
+    function pace(one) {
+      const now = Date.now();
+      if (chats) return partOf(one) / Math.min(600, Math.max(60, (now - one.started) / 1000));
+      // What it costs isn't known yet, or not at this look.
+      if (!(one.cost >= 0)) return 0;
+      let seen = past.get(one.id) || [];
+      const last = seen[seen.length - 1];
+      // The first seconds are still that reading. A count that falls, or a gap such as a
+      // hidden window, starts over too.
+      if (!last || last[1] > one.cost || now - last[0] > 60000 || now - one.started < 12000) seen = [];
+      const over = last && seen.length ? one.cost - last[1] - most(one) : 0;
+      const base = bases.get(one.id);
+      if (over > 0) { for (const x of seen) x[1] += over; if (base) base[1] += over; }
+      if (one.cost) seen.push([now, one.cost]);
+      while (seen.length > 2 && now - seen[1][0] > 180000) seen.shift();
+      past.set(one.id, seen);
+      if (!base && one.cost && now - one.started >= 120000) bases.set(one.id, [now, one.cost]);
+      const time = base ? (now - base[0]) / 1000 : 0, own = time > 0 && one.cost >= base[1] ? (one.cost - base[1]) / time : 0;
+      trips.set(one.id, { ran: (now - one.started) / 1000, time, own, model: one.model });
+      // At first a usual agent's pace says more than its own, which counts for more the longer it runs.
+      const usual = habits.pace(one.model);
+      if (usual) return time > 0 ? (own * time + usual * 480) / (time + 480) : usual;
+      if (time >= 60) return own;
+      const seenFor = seen.length ? (now - seen[0][0]) / 1000 : 0;
+      return seenFor >= 6 ? (one.cost - seen[0][1]) / Math.max(60, seenFor) : 0;
+    }
+    // Judged by every limit that has a reading and a known worth, following the one that runs
+    // out first.
+    function weigh(list) {
+      const going = list.filter(one => one.state === 'working'), known = limits(), sure = known.filter(it => it.value);
+      // Off the list for a moment isn't over.
+      for (const [id, seen] of past) if (!going.some(one => one.id === id) && Date.now() - (seen[seen.length - 1]?.[0] || 0) > 60000) { past.delete(id); bases.delete(id); if (trips.has(id)) { habits.note(trips.get(id)); trips.delete(id); } }
+      const runs = going.map(one => ({ one, speed: pace(one), end: toGo(one) }));
+      if (!going.length || !sure.length) { heat = 0; for (const kind in full) delete full[kind]; return { heat, limit: sure[0] || known[0], unsure: !sure.length }; }
+      return judge(sure.map(it => {
+        full[it.kind] = Math.max(1, full[it.kind] || 0, it.left);
+        return { limit: it, lasts: stretch(it, lasting(it.left * it.value)), wide: it.kind === 'week' ? 12 : 1, runs: runs.map(run => ({ ...run, speed: run.speed / it.value })), left: it.left, whole: full[it.kind], resets: it.resets, scale: it.value * 200000 };
+      }));
+    }
+    // Running out early matters by how much time is lost before the reset. To calibrate. For the
+    // 5-hour limit: orange from 40 minutes and red from 2 hours, but red only once it runs out
+    // within the hour or so. For the week, 12 times that.
+    function loss(set, out) {
+      const lost = ((set.resets - Date.now()) / 1000 - out) / set.wide;
+      if (!(lost > 0)) return 0;
+      return Math.min(lost < 2400 ? 1 + .5 * lost / 2400 : 1.5 + 1.5 * Math.min(1, (lost - 2400) / 4800), 2.3 + .7 * Math.min(1, Math.max(0, (5400 - out / set.wide) / 1800)));
+    }
+    // How long each will go on is a guess, so it makes no more than yellow, from 50% left at
+    // the reset down to 20%. Orange and
+    // red come from how fast the limit has really been going.
+    function press(set, runs, whole, out) {
+      if (set.left <= 0) return { ...aim(runs, set.left, whole, set.resets), want: 0 };
+      // What it would use after the reset comes out of the next one.
+      const till = Math.max(0, (set.resets - Date.now()) / 1000), to = aim(runs.map(run => ({ ...run, end: Math.min(run.end, till) })), set.left, whole, set.resets);
+      const cost = loss(set, out), hint = to.out >= 0 ? 1 : Math.min(1, Math.max(0, (.5 - to.then / 100) / 0.3));
+      return { ...to, want: Math.max(hint, cost), then: to.out < 0 ? to.then : 0, out: cost ? out : -1, soon: cost > 0, share: to.share };
+    }
+    // How warm each is by itself: whether it alone would use up what is left. Stages: 1 yellow,
+    // 2 orange, 3 red. One is left only when well below it, so that it doesn't flicker.
+    const warmth = new Map();
+    function each(sets) {
+      const runs = sets[0].runs, over = sets.some(set => set.left <= 0);
+      for (const id of warmth.keys()) if (!runs.some(run => run.one.id === id)) { warmth.delete(id); hot.delete(id); }
+      runs.forEach((run, i) => {
+        const id = run.one.id, was = warmth.get(id) || 0, stage = hot.get(id) || 0;
+        const want = Math.max(...sets.map(set => press(set, [set.runs[i]], set.left, stretch(set.limit, set.left / set.runs[i].speed)).want));
+        const now = over || !isFinite(want) ? 0 : was + Math.min(.2, (want - was) * (want > was ? .5 : .25));
+        warmth.set(id, now);
+        const at = v => v >= 2.9 ? 3 : v >= 1.5 ? 2 : v >= .5 ? 1 : 0;
+        hot.set(id, at(now) >= stage ? at(now) : Math.min(stage, at(now + .25)));
+      });
+    }
+    function aim(all, left, whole, resets) {
+      const now = Date.now(), runs = [...all].sort((a, b) => a.end - b.end);
+      let at = 0, then = left, out = left <= 0 ? 0 : -1;
+      for (let i = 0; i < runs.length && out < 0; i++) {
+        const speed = runs.slice(i).reduce((sum, run) => sum + run.speed, 0), use = speed * (runs[i].end - at);
+        if (use >= then) out = at + then / speed; else { then -= use; at = runs[i].end; }
+      }
+      const share = out < 0 ? then / whole : 0, soon = out >= 0 && now + out * 1000 < resets;
+      return { then, out, share, soon };
+    }
+    function judge(sets) {
+      each(sets);
+      // The one to follow: used up already, else the most pressing, else the first to run out
+      // at this speed.
+      const seen = sets.map(set => ({ ...set, ...press(set, set.runs, set.whole, set.lasts), sum: set.runs.reduce((sum, run) => sum + run.speed, 0) }));
+      const by = seen.find(it => it.left <= 0) || seen.reduce((a, b) => b.want > a.want || b.want === a.want && b.sum / b.left > a.sum / a.left ? b : a);
+      // Eases toward it. Counts come in big steps, so gray to red takes half a minute at least.
+      heat = by.left <= 0 || !isFinite(by.want) ? 0 : heat + Math.min(.2, (by.want - heat) * (by.want > heat ? .5 : .25));
+      const top = by.runs.reduce((a, b) => b.speed * b.end > a.speed * a.end ? b : a);
+      return { heat: Math.round(heat * 100) / 100, limit: by.limit, left: Math.round(by.left), then: Math.round(by.then), out: Math.round(by.out), soon: by.soon, resets: by.resets, share: by.share, hourly: by.sum * 3600, top: top.speed ? top.one.id : '', speed: Math.round(by.sum * by.scale) };
+    }
+    // The sign shows for about a second: every 10 seconds at first, and every 2.5 at red.
+    // To calibrate. The sign waits until it is clearly red, and the ring until the limit has
+    // about this many seconds left at this speed.
+    const SIGN = 2.6, LAST = 900;
+    let flashing = 0, last = 0, turning = 1, words = '', nearly = false;
+    function flash() {
+      clearTimeout(flashing);
+      if (heat < SIGN) { flashing = 0; return; }
+      const wait = 10000 - 7500 * Math.min(1, (heat - SIGN) / (2.95 - SIGN)), left = last + wait - Date.now();
+      if (left <= 0) {
+        last = Date.now();
+        if (lively()) {
+          sign.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1.14)', offset: .16 }, { opacity: 1, transform: 'scale(1)', offset: .36 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 1300, easing: 'ease-in-out' });
+          for (const dot of dots.querySelectorAll('i')) dot.animate([{ opacity: 1 }, { opacity: 0, offset: .14 }, { opacity: 0, offset: .82 }, { opacity: 1 }], 1300);
+          if (heat >= 2.9 && nearly) ripple(chip, 'warn', 1);
+        }
+      }
+      flashing = setTimeout(flash, Math.max(200, last + wait - Date.now()));
+    }
+    function warn(list) {
+      const n = busy, to = weigh(list);
+      if (!n) { hot.clear(); warmth.clear(); }
+      for (const [one, row] of lines) heatOf(row, one.state === 'working' && !one.waits ? hot.get(one.id) || 0 : 0);
+      ['y', 'o', 'r'].forEach((name, i) => chip.style.setProperty('--wh-' + name, Math.round(Math.min(1, Math.max(0, to.heat - i)) * 100) + '%'));
+      chip.toggleAttribute('data-wh-sign', to.heat >= SIGN);
+      nearly = to.out >= 0 && to.out <= LAST;
+      if (to.heat >= SIGN) flash();
+      // Yellow is only worth knowing, so the dots keep their calm pace. From orange on they turn
+      // faster the faster tokens go, up to 4 times as fast at red.
+      turning += (1 + 3 * Math.min(1, Math.max(0, to.heat - 1.2) / 1.4) * Math.min(1, (to.speed || 0) / 1000) - turning) * .4;
+      for (const dot of dots.querySelectorAll('i')) for (const move of dot.getAnimations({ subtree: true })) if (/^wh-(turn|ahead|behind)$/.test(move.animationName)) move.updatePlaybackRate(turning);
+      const label = count.textContent + (chats ? '' : ' running') + (to.heat >= 2.1 ? ', using the limit too fast' : '');
+      if (chip.getAttribute('aria-label') !== label) chip.setAttribute('aria-label', label);
+      for (const [one, sum] of sums) sum.toggleAttribute('data-wh-fast', to.heat >= 1.5 && one.id === to.top);
+      foot.toggleAttribute('data-wh-fast', to.heat >= 1.5);
+      foot.toggleAttribute('data-wh-soft', to.heat < 1.5);
+      words = planned(to, n);
+      if (card.hasAttribute('data-shown')) foot.textContent = note || words;
+      return to;
+    }
+    const named = { five: '5-hour limit', week: 'weekly limit' };
+    function planned(to, n) {
+      const it = to.limit, idle = chats ? 'No chat is working.' : 'Nothing running.';
+      if (!it) return n ? 'Still learning how fast this uses your limits.' : idle;
+      const until = it.resets > Date.now() ? (it.resets - Date.now()) / 1000 : 0;
+      if (n && to.left <= 0) return 'Your ' + named[it.kind] + ' is all used' + (until ? '. It resets in ' + long(until) : '') + '.';
+      if (n && to.soon) return 'At this speed your ' + named[it.kind] + ' runs out in about ' + long(to.out) + ', ' + long(until - to.out) + ' before it resets.';
+      // What was used since Claude last said is added by the mod, so it isn't Claude's number.
+      return named[it.kind][0].toUpperCase() + named[it.kind].slice(1) + ': ' + (it.about ? 'about ' : '') + Math.round(100 - it.left) + '% used' + (until ? ', resets in ' + long(until) : '') + '. ' + (!n ? idle :
+        to.unsure ? 'Still learning how fast this uses it.' :
+        !chats && to.heat >= .5 && to.out < 0 ? 'If ' + (n > 1 ? 'these go on' : 'this goes on') + ' for as long as usual, about ' + Math.round(to.then) + '% would be left.' :
+        to.hourly ? 'This uses ' + share(to.hourly) + ' an hour.' : '');
+    }
+    function open() {
+      clearTimeout(timer);
+      beat();
+      fit();
+      place();
+      card.setAttribute('data-shown', '');
+      unhide();
+      globalThis.whBars?.see(rows);
+      // The blur under it is there from its first frame.
+      globalThis.whMenus?.look();
+      chip.setAttribute('aria-expanded', 'true');
+      clearInterval(tick);
+      tick = setInterval(beat, 1000);
+    }
+    function close() {
+      clearTimeout(timer);
+      clearInterval(tick);
+      card.removeAttribute('data-shown');
+      globalThis.whBars?.see(rows);
+      uncover();
+      aside = Infinity;
+      globalThis.whMenus?.look();
+      chip.setAttribute('aria-expanded', 'false');
+    }
+    const inside = node => node instanceof Node && (card.contains(node) || chip.contains(node));
+    const away = event => { if (!inside(event.target)) close(); };
+    const leave = () => { if (!inside(document.activeElement) || !document.activeElement.matches(':focus-visible')) later(close, 200); };
+    const key = event => { if (event.key === 'Escape' && card.hasAttribute('data-shown')) { event.stopPropagation(); if (card.contains(document.activeElement)) chip.focus(); close(); } };
+    chip.addEventListener('pointerenter', () => later(open, 250));
+    chip.addEventListener('click', open);
+    chip.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); (card.querySelector('[role="link"]') || card.querySelector('button:not(:disabled)'))?.focus(); } });
+    card.addEventListener('pointerenter', () => clearTimeout(timer));
+    for (const node of [chip, card]) {
+      node.addEventListener('pointerleave', leave);
+      node.addEventListener('keydown', key);
+      node.addEventListener('focusout', event => { if (event.relatedTarget && !inside(event.relatedTarget)) close(); });
+    }
+    addEventListener('pointerdown', away, true);
+    const again = () => { cancelAnimationFrame(placing); placing = requestAnimationFrame(place); clearTimeout(settled); settled = setTimeout(place, 600); };
+    addEventListener('resize', again);
+    addEventListener('resize', fit);
+    const sized = new ResizeObserver(again), moved = new MutationObserver(again);
+    const usage = beside();
+    if (usage) { sized.observe(usage); moved.observe(usage, { attributeFilter: ['style'] }); }
+    for (const frame of document.querySelectorAll('.dframe-root')) moved.observe(frame, { attributes: true });
+    for (const part of document.querySelectorAll('.dframe-chrome-bar > .dframe-chrome-page-part:not(.dframe-chrome-title-slot)')) moved.observe(part, { childList: true, subtree: true });
+    draw();
+    tally();
+    warn([]);
+    return {
+    lost: () => { open(); say("Couldn't open it from here. Try Claude's Background tasks."); },
+    halted(id, how) {
+      if (how === 'pressed' || !ending.has(id)) return;
+      if (chats) { cut.delete(id); finish(id, "Couldn't stop it from here, so it is still working. Open the chat to stop it there."); return; }
+      finish(id, how === 'opened' ? "Press Stop beside it in Claude's Background tasks." : "Couldn't reach Claude's stop button, so nothing was stopped. Try Claude's Background tasks.");
+    },
+    told(list) {
+      whole = list;
+      // Those that ended a while ago are history, not news.
+      for (const one of list) if (one.state === 'working' || one.waits) cleared.delete(one.id);
+      const now = list.filter(one => one.state === 'working' || Date.now() - one.ended < 300000 && !cleared.has(one.id))
+        .sort((a, b) => (b.state === 'working') - (a.state === 'working') || b.started - a.started).slice(0, 100);
+      busy = list.filter(one => one.state === 'working').length;
+      const looks = busy + JSON.stringify(now.map(one => [one.id, one.state, one.name, one.model, !!one.waits, afar(one) && titled(one.home)]));
+      // The rows are made again only when something other than the numbers has changed.
+      if (looks === drawn) now.forEach((one, i) => Object.assign(real[i], one));
+      else { real = now; drawn = looks; draw(); tally(); }
+      for (const one of list) if (one.state !== 'working' && ending.has(one.id)) finish(one.id);
+      greet(list);
+      cheer(list);
+      const to = warn(list);
+      if (card.hasAttribute('data-shown')) beat();
+      return to;
+    },
+    stop() {
+      clearTimeout(flashing); clearTimeout(noted); for (const wait of ending.values()) clearTimeout(wait);
+      clearTimeout(timer); clearTimeout(settled); clearInterval(tick); cancelAnimationFrame(placing);
+      uncover();
+      sized.disconnect(); moved.disconnect();
+      removeEventListener('resize', again);
+      removeEventListener('resize', fit);
+      removeEventListener('pointerdown', away, true);
+      for (const ring of [...rings]) ring.remove();
+      chip.remove(); card.remove();
+      globalThis.whMenus?.look();
+    } };
+  }
+  // The agents of each chat. The page holds the open chat's; those of the others are heard of
+  // as they start, go on and end. If an end was missed, they go once nothing runs in their chat.
+  const homes = new Map();
+  function gather(list, chat = '', sure = true, quiet = [], loud = [], heard = []) {
+    const now = Date.now(), lives = new Map(), seen = new Set();
+    here = chat;
+    for (const [home, its] of homes) for (const id of its.agents.keys()) lives.set(id, home);
+    for (const it of heard) {
+      const home = lives.get(it.id) ?? it.chat;
+      // The last of one that is gone from the list.
+      if (!lives.has(it.id) && !it.begun && !it.tokens && !it.name) { if (it.cost > 0 && !bills.has(it.id)) bill(home, it.cost); continue; }
+      if (!homes.has(home)) homes.set(home, { agents: new Map(), calm: 0, last: now });
+      const its = homes.get(home), one = its.agents.get(it.id) || { id: it.id, name: 'Agent', model: '', state: 'working', tokens: 0, started: now - it.ran, ended: 0, home };
+      its.agents.set(it.id, one);
+      its.calm = 0;
+      lives.set(it.id, home);
+      if (it.name) one.name = it.name;
+      one.tokens = Math.max(one.tokens, it.tokens);
+      if (it.begun) { one.state = 'working'; one.ended = 0; }
+      if (it.end) { one.state = it.end === 'completed' ? 'finished' : it.end === 'failed' ? 'failed' : 'stopped'; one.ended = now; }
+    }
+    for (const one of list) {
+      // The page can still hold the chat before this one for a moment, so an agent stays
+      // with the chat it was first seen in.
+      one.home = lives.get(one.id) ?? chat;
+      seen.add(one.id);
+      if (!homes.has(one.home)) homes.set(one.home, { agents: new Map(), calm: 0, last: now });
+      homes.get(one.home).agents.set(one.id, one);
+    }
+    for (const [home, its] of homes) {
+      if (home === chat) {
+        its.calm = 0;
+        its.last = now;
+        if (sure && list.every(one => one.home === chat)) for (const id of its.agents.keys()) if (!seen.has(id)) its.agents.delete(id);
+      } else {
+        // Where Claude's page doesn't say, its sidebar does: a chat with work under way has a
+        // moving mark there. One that waits for an answer shows that instead, so it tells nothing.
+        const row = rowOf(home), marked = !!row?.querySelector('[data-row-decoration] [data-cds="Pulse"]');
+        const still = quiet.includes(home) || !loud.includes(home) && !!row && !marked && row.getAttribute('data-wh-state') !== 'waiting';
+        its.calm = still ? its.calm + 1 : 0;
+        if (row) its.last = now;
+        // Nothing runs there any more, or the sidebar hasn't shown that chat for a while.
+        const over = its.calm > 1, unseen = now - its.last > 600000;
+        for (const [id, one] of its.agents) {
+          if (one.state === 'working' && over) { one.state = 'finished'; one.ended = now; }
+          else if (one.state === 'working' ? unseen : now - one.ended > 300000) its.agents.delete(id);
+        }
+      }
+      if (!its.agents.size) homes.delete(home);
+    }
+    if (heading && now > heading.until) heading = null;
+    if (heading && heading.home === chat && seen.has(heading.id) && list.every(one => one.home === chat)) { const id = heading.id; heading = null; send({ show: id }); }
+    const news = new Map(heard.map(it => [it.id, it]));
+    // Claude's list can lose an agent for a moment. What was counted for it is kept for a day, or
+    // all of it would count again when it is back.
+    for (const [id, it] of bills) if ([...homes.values()].some(its => its.agents.has(id))) it.seen = now; else if (now - it.seen > 86400000) bills.delete(id);
+    for (const [home, its] of homes) for (const one of its.agents.values()) { one.home = home; charge(one, news.get(one.id)); }
+    return [...homes.values()].flatMap(its => [...its.agents.values()].map(one => ({ ...one })));
+  }
+  // When each chat was first seen working, and those that have just finished.
+  const live = new Map();
+  let first = true;
+  const spending = new Map();
+  // What one percent of each limit is worth, in what tokens cost. It differs by plan, so it is
+  // learned here: each time Claude's figure rises, from what the chats used since it last did.
+  let worth = {}, learnt = false;
+  const meters = {}, KINDS = ['five', 'week'];
+  const kindOf = plan => !plan || typeof plan.p !== 'number' || plan.scope && !/^all/i.test(plan.scope) ? null : /5|five|session/i.test(plan.period || '') ? 'five' : /week/i.test(plan.period || '') ? 'week' : null;
+  const valueOf = kind => { const it = worth[kind]; return it && it.steps >= 3 && it.up >= 3 ? it.usd / it.up : 0; };
+  function learn(kind, p, close) {
+    const now = Date.now(), meter = meters[kind];
+    // From one rise to the next. What came before the first is only a part.
+    if (!meter || p < meter.p) { meters[kind] = { p, used: 0, whole: false, seen: now }; return; }
+    // Not watched all along, as when the pill shows the other limit: where in a percent it was
+    // isn't known, so it takes three of them for that to matter little.
+    const near = close && now - meter.seen < 60000, up = p - meter.p;
+    if (close || up) meter.seen = now;
+    if (!up || !near && meter.whole && up < 3) return;
+    const spent = meter.used, whole = meter.whole, was = valueOf(kind);
+    meters[kind] = { p, used: 0, whole: true, seen: now };
+    if (!whole) return;
+    const it = worth[kind] ||= { usd: 0, up: 0, steps: 0, odd: [] }, rate = spent / up;
+    // Next to nothing used here: it rose for use elsewhere, such as on a phone.
+    if (was ? rate < was * .15 : !spent) return;
+    learnt = true;
+    const add = (usd, by) => { it.usd = it.usd * .9 + usd; it.up = it.up * .9 + by; it.steps++; };
+    const way = !was ? 0 : rate > was * 1.6 ? 1 : rate < was * .625 ? -1 : 0;
+    if (!way) { for (const [usd, by] of it.odd) add(usd, by); it.odd = []; add(spent, up); return; }
+    if (it.odd.length && it.odd[0][2] !== way) { for (const [usd, by] of it.odd) add(usd, by); it.odd = []; }
+    it.odd.push([spent, up, way]);
+    // Three the same way in a row: the limit itself has changed, with the plan or an offer.
+    if (it.odd.length >= 3) { const fresh = it.odd; worth[kind] = { usd: 0, up: 0, steps: 0, odd: [] }; for (const [usd, by] of fresh) { const now = worth[kind]; now.usd += usd; now.up += by; now.steps++; } }
+  }
+  // How much of each limit is used: what Claude last said, and what was used since. Claude shows
+  // one limit in the pill, and both in its usage card. The app notes both now and then.
+  const gauges = {}, due = {}, heardOf = {}, flow = [], SPAN = { five: 18000000, week: 604800000 };
+  // Counts what was just used toward both.
+  const born = Date.now();
+  function spend(usd, quick = usd) {
+    if (!(usd > 0)) return;
+    const now = Date.now();
+    flow.push([now, usd, quick]);
+    while (flow.length > 6000 || flow.length && now - flow[0][0] > 1800000) flow.shift();
+    for (const kind of KINDS) {
+      if (meters[kind]) meters[kind].used += usd;
+      const it = gauges[kind];
+      if (!it) continue;
+      it.used += usd;
+      // The first use after a reset starts the next stretch.
+      if (!it.resets && it.guess) it.resets = now + SPAN[kind];
+    }
+  }
+  function note(kind, p, resets, at = Date.now(), exact = true) {
+    const it = gauges[kind], since = flow.reduce((sum, x) => x[0] > at ? sum + x[1] : sum, 0);
+    if (it && at < it.at) return;
+    const next = [resets, it?.resets, due[kind]].find(x => x > Date.now()) || 0;
+    // The same whole percent as before: what was used since still counts, but not past it.
+    const same = it && !it.guess && it.p === p, value = valueOf(kind);
+    gauges[kind] = { p, at, used: same ? exact && value ? Math.min(it.used, value * .99) : it.used : since, resets: next, exact: resets ? true : it?.exact ?? true, guess: false };
+  }
+  function look(news) {
+    const now = Date.now(), pill = globalThis.whUsageLast, shown = kindOf(pill), said = {};
+    if (shown) { said.pill = [shown + pill.p]; if (heardOf.pill !== said.pill[0]) note(shown, pill.p, pill.resets, now, false); }
+    // A reset known only by its day is no exact time.
+    if (shown && gauges[shown]) { if (pill.resets) { gauges[shown].resets = pill.resets; gauges[shown].exact = true; } else if (pill.dayAt && !(gauges[shown].exact && gauges[shown].resets > now)) { gauges[shown].resets = pill.dayAt; gauges[shown].exact = false; } }
+    heardOf.pill = said.pill?.[0];
+    const card = [];
+    for (const m of document.querySelectorAll('[data-cds="Popover"] [role="meter"]')) {
+      let row = m.parentElement;
+      while (row && !/resets?\\b/i.test(row.textContent) && !row.matches('[data-cds="Popover"]')) row = row.parentElement;
+      if (!row || row.querySelectorAll('[role="meter"]').length !== 1) continue;
+      const words = row.textContent, p = +m.getAttribute('aria-valuenow');
+      const kind = /opus|sonnet|haiku|fable|mythos/i.test(words) ? null : /\\b(5|five)[-\\s]?hour|session/i.test(words) ? 'five' : /week/i.test(words) ? 'week' : null;
+      if (kind && m.hasAttribute('aria-valuenow') && p >= 0 && p <= 100 && !card.some(x => x[0] === kind)) card.push([kind, p, globalThis.whUsage?.when?.(words, kind === 'five' ? '5-hour' : 'weekly')?.at]);
+    }
+    if (heardOf.card !== String(card.map(x => x.slice(0, 2)))) for (const [kind, p, at] of card) note(kind, Math.floor(p), at);
+    heardOf.card = String(card.map(x => x.slice(0, 2)));
+    const bar = news?.bar;
+    if (bar && bar.t > (heardOf.bar || 0) && now - bar.t < 1800000) { heardOf.bar = bar.t; for (const kind of KINDS) if (typeof bar[kind] === 'number') note(kind, bar[kind], 0, bar.t); }
+    for (const kind of KINDS) {
+      if (news?.[kind] > now) { due[kind] = news[kind]; if (gauges[kind]) { gauges[kind].resets = news[kind]; gauges[kind].exact = true; } }
+      const it = gauges[kind], over = it ? it.exact && it.resets : due[kind];
+      // It has reset, and Claude hasn't shown a new figure yet: it starts at nothing.
+      if (over && over <= now) { gauges[kind] = { p: 0, at: over, used: flow.reduce((sum, x) => x[0] > over ? sum + x[1] : sum, 0), resets: 0, exact: true, guess: true }; if (gauges[kind].used) gauges[kind].resets = now + SPAN[kind]; delete due[kind]; delete meters[kind]; }
+      if (gauges[kind] && !gauges[kind].guess) learn(kind, gauges[kind].p, shown === kind);
+    }
+  }
+  // In how many seconds this much is used up, by all chats and agents together. The last half
+  // hour foretells the next one best. Only when the last minutes would use it up within
+  // half an hour do they count instead.
+  function lasting(usd) {
+    const now = Date.now(), sum = ms => flow.reduce((all, x) => now - x[0] < ms ? all + x[2] : all, 0);
+    const steady = usd * Math.max(600, Math.min(1800, (now - born) / 1000)) / sum(1800000), quick = usd * 300 / sum(300000);
+    return quick < 1800 ? Math.min(steady, quick) : steady;
+  }
+  // Nobody goes on like this for days. So for the week, this pace counts for the next 5 hours,
+  // and after that the week's own average so far, nights and all.
+  function stretch(it, out) {
+    if (it?.kind !== 'week' || !(out > 18000)) return out;
+    const gone = 604800 - (it.resets - Date.now()) / 1000, usual = (100 - it.left) / Math.max(43200, gone);
+    return 18000 + it.left * (1 - 18000 / out) / usual;
+  }
+  // What agents here usually do: how long they ran, in seconds, and how fast they went without
+  // their first two minutes, as a share of what a million tokens of answers cost on that model.
+  const habits = { ran: [], paces: [],
+    note(trip) {
+      if (!(trip.ran > 30)) return;
+      habits.ran = [...habits.ran, Math.round(trip.ran)].slice(-200);
+      if (trip.time >= 180 && trip.own > 0) habits.paces = [...habits.paces, +(trip.own * 3600 / price(trip.model || '')[1]).toFixed(4)].slice(-60);
+      learnt = true;
+    },
+    // The average time left for those that got this far.
+    left(age) {
+      const more = habits.ran.filter(ran => ran > age);
+      return habits.ran.length >= 20 && more.length >= 5 ? more.reduce((sum, ran) => sum + ran, 0) / more.length - age : 0;
+    },
+    pace(model) {
+      const all = [...habits.paces].sort((a, b) => a - b);
+      return all.length >= 5 ? all[all.length >> 1] * price(model || '')[1] / 3600 : 0;
+    } };
+  // What is known now. Only Claude can say that one is all used: an estimate stops just short.
+  function limits() {
+    const now = Date.now();
+    return KINDS.filter(kind => gauges[kind]).map(kind => {
+      const it = gauges[kind], value = it.resets > now ? valueOf(kind) : 0, more = valueOf(kind) ? it.used / valueOf(kind) : 0;
+      return { kind, left: it.p >= 100 ? 0 : Math.max(.5, 100 - it.p - more), about: it.guess || it.used > 0, resets: it.resets, value };
+    });
+  }
+  const price = ${PRICE};
+  // What each agent has used. Its own messages say it when they reach the page. If not, it is
+  // worked out from Claude's count: each step writes what is new and reads all before it again,
+  // and an answer is about 250 tokens.
+  const bills = new Map();
+  // The most one step could cost: all it has read, written again, and a long answer. More than
+  // that at once is a count catching up, which says nothing about speed.
+  const most = one => { const [fresh, answer] = price(one.model || ''); return (one.tokens * fresh * 2 + 20000 * answer) / 1e6; };
+  function charge(one, heard) {
+    const now = Date.now(), had = bills.get(one.id), n = v => typeof v === 'number' && v > 0 && isFinite(v) ? v : 0;
+    const it = had || { tokens: 0, tools: 0, sums: [0, 0, 0], own: 0, model: '', whole: false, counted: -1, met: false, seen: now };
+    if (!had) bills.set(one.id, it);
+    if (heard?.begun) it.whole = true;
+    if (heard?.model) it.model = heard.model; else if (!it.model && one.model) it.model = one.model;
+    it.own += n(heard?.cost);
+    // Met midway: the steps it had already taken aren't new.
+    if (!it.met && n(heard?.tools)) { it.met = true; if (!it.whole) it.tools = Math.max(it.tools, heard.tools - 1); }
+    // It reads all again at each step, also when what it holds hasn't grown.
+    if (one.tokens > it.tokens || it.tokens && n(heard?.tools) > it.tools) {
+      const steps = Math.max(1, n(heard?.tools) - it.tools), from = it.tokens || Math.min(one.tokens, 37000);
+      it.sums[0] += Math.max(0, one.tokens - it.tokens);
+      it.sums[1] += 250 * steps;
+      it.sums[2] += (it.tokens ? steps : steps - 1) * (from + one.tokens) / 2;
+      it.tokens = Math.max(it.tokens, one.tokens);
+      it.tools += steps;
+    }
+    const model = it.model || one.model || '';
+    // Models differ in price many times over, so it waits a moment to hear which this is.
+    if (!model && !it.own && now - one.started < 20000) return;
+    const [fresh, answer, again] = price(model);
+    const guess = (it.sums[0] * fresh * 1.25 + it.sums[1] * (answer - fresh * 1.25) + it.sums[2] * again) / 1e6;
+    one.cost = it.own ? Math.max(it.own, it.whole ? guess * .75 : guess) : guess;
+    // What it used before it was first seen isn't new.
+    if (it.counted < 0) it.counted = one.state === 'working' && (it.whole || now - one.started < 30000) ? 0 : one.cost;
+    const more = one.cost - it.counted;
+    if (more > 0) { it.counted = one.cost; bill(one.home, more, Math.min(more, most(one))); }
+  }
+  // An agent's use is part of its chat's.
+  function bill(home, usd, quick = usd) {
+    spend(usd, quick);
+    const its = spending.get(home) || [];
+    its.push([Date.now(), quick]);
+    spending.set(home, its.slice(-400));
+    const one = live.get(home);
+    if (one?.state === 'working') one.cost = (one.cost || 0) + usd;
+  }
+  const share = n => n < .1 ? 'under 0.1%' : 'about ' + (n < 9.5 ? n.toFixed(1) : Math.round(n)) + '%';
+  // A chat's part of the 5-hour limit, or of the week when only that is known.
+  const partUsed = one => { const kind = valueOf('five') ? 'five' : 'week', value = valueOf(kind); return one.cost && value ? share(one.cost / value) + (kind === 'five' ? ' of 5 hours' : ' of the week') : ''; };
+  // The stage goes on the row, and its mark takes the color. A red one also shows the triangle
+  // in place of its mark for a second at a time: a change of picture, with nothing moving.
+  const heatOf = (row, stage) => {
+    const now = stage ? String(stage) : null;
+    if (row.getAttribute('data-wh-hot') === now) return;
+    if (now) row.setAttribute('data-wh-hot', now); else row.removeAttribute('data-wh-hot');
+    if (stage !== 3) row.removeAttribute('data-wh-tell');
+  };
+  // Which chats have agents running, and whether anything else runs there. The sidebar marks
+  // them by it, and looks again only when it changes.
+  let crews = '', talked = 0;
+  function crewOf(key) {
+    const id = /local_[\\w-]+$/.exec(key || '')?.[0] || key;
+    if (![...homes.get(id)?.agents.values() || []].some(one => one.state === 'working')) return 0;
+    return Date.now() - talked < 10000 && live.get(id)?.state !== 'working' ? 2 : 1;
+  }
+  function paint() {
+    const now = [...homes.keys()].map(id => id + crewOf(id)).join();
+    if (now !== crews) { crews = now; globalThis.whProjects?.mark?.(); }
+    const heats = new Map(warm.chats);
+    for (const [home, its] of homes) for (const id of its.agents.keys()) if (warm.agents.get(id)) heats.set(home, Math.max(heats.get(home) || 0, warm.agents.get(id)));
+    for (const row of document.querySelectorAll('.dframe-sidebar li.sb-row:is([data-wh-working], [data-wh-hot])')) {
+      const key = row.closest('[data-row-key]')?.getAttribute('data-row-key') || '', id = /local_[\\w-]+$/.exec(key)?.[0] || key;
+      heatOf(row, row.hasAttribute('data-wh-working') ? heats.get(id) || 0 : 0);
+    }
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let telling = 0;
+  const tell = setInterval(() => {
+    if (document.hidden) return;
+    telling = (telling + 1) % 4;
+    for (const row of document.querySelectorAll('[data-wh-hot="3"]')) row.toggleAttribute('data-wh-tell', still.matches || !telling);
+  }, 1200);
+  function talk(list, spent = [], news = null) {
+    talked = Date.now();
+    spend(spent.reduce((sum, x) => sum + x[1], 0));
+    look(news);
+    for (const [id, cost] of spent) { const its = spending.get(id) || []; its.push([Date.now(), cost]); spending.set(id, its.slice(-400)); }
+    for (const [id, its] of spending) if (Date.now() - its[its.length - 1][0] > 600000) spending.delete(id);
+    const now = Date.now(), going = new Set(), broken = new Set();
+    // Claude has no summary for some rows. For those, the snake the sidebar shows counts.
+    const marked = [...document.querySelectorAll('.dframe-sidebar li.sb-row[data-wh-working=""]')];
+    for (const row of marked) {
+      const key = row.closest('[data-row-key]')?.getAttribute('data-row-key');
+      if (!key || list.some(([id]) => key.endsWith(id))) continue;
+      list.push([/local_[\\w-]+$/.exec(key)?.[0] || key, (row.querySelector('[data-row-label]')?.textContent || '').trim().slice(0, 80) || 'Untitled chat', true]);
+    }
+    for (const [id, name, replying, wrong] of list) {
+      if (wrong) broken.add(id); else broken.delete(id);
+      if (!replying) continue;
+      going.add(id);
+      const was = live.get(id);
+      if (was?.state === 'working') was.name = name;
+      // Already going when first seen: how long isn't known, and it is no news.
+      else live.set(id, { id, name, model: '', state: 'working', tokens: 0, started: first ? now - 10000 : now, ended: 0 });
+    }
+    for (const [id, cost] of spent) { const one = live.get(id); if (one?.state === 'working') one.cost = (one.cost || 0) + cost; }
+    for (const [id, one] of live) {
+      if (one.state === 'working' && !going.has(id)) { one.state = cut.delete(id) ? 'stopped' : broken.has(id) ? 'failed' : 'finished'; one.ended = now; }
+      else if (one.state !== 'working' && now - one.ended > 300000) live.delete(id);
+    }
+    first = false;
+    // The sidebar already knows which chats wait for an answer.
+    const waiting = [...document.querySelectorAll('.dframe-sidebar li.sb-row[data-wh-state="waiting"]')].map(row => row.closest('[data-row-key]')?.getAttribute('data-row-key') || '');
+    return [...live.values()].map(one => ({ ...one, waits: waiting.some(key => key.endsWith(one.id)) }));
+  }
+  const crew = panel(false), chats = panel(true);
+  globalThis.whAgents = {
+    // Asks for a new look every two seconds while the window can be seen.
+    due: () => new Promise(done => {
+      if (wanted) { const what = wanted; wanted = null; done(what); return; }
+      ask = done;
+      const wait = () => { if (document.hidden) asking = setTimeout(wait, 2000); else { ask = null; done(true); } };
+      asking = setTimeout(wait, 2000);
+    }),
+    lost: crew.lost,
+    crewOf,
+    // What was learned before, and what is new since the last time this was asked.
+    known(old) {
+      const list = (all, most) => Array.isArray(all) ? all.filter(n => typeof n === 'number' && n > 0 && n < 1e7).slice(-most) : [];
+      habits.ran = list(old?.ran, 200);
+      habits.paces = list(old?.paces, 60);
+      for (const kind of ['five', 'week']) { const it = old?.[kind]; if (it && [it.usd, it.up, it.steps].every(n => typeof n === 'number' && n > 0 && isFinite(n))) worth[kind] = { usd: it.usd, up: it.up, steps: it.steps, odd: [] }; }
+    },
+    learnt() { if (!learnt) return null; learnt = false; return { ...Object.fromEntries(Object.entries(worth).map(([kind, it]) => [kind, { usd: it.usd, up: it.up, steps: it.steps }])), ran: habits.ran, paces: habits.paces }; },
+    halted(id, how, chat) {
+      // An agent of a chat that isn't open: the page won't say it has stopped, but Claude did.
+      if (!chat && how === 'pressed') for (const [home, its] of homes) { const one = home !== here && its.agents.get(id); if (one) { one.state = 'stopped'; one.ended = Date.now(); } }
+      (chat ? chats : crew).halted(id, how);
+    },
+    told: (list, chat, sure, quiet, loud, heard) => { crew.told(gather(list, chat, sure, quiet, loud, heard)); paint(); },
+    talk: (list, spent, news) => { chats.told(talk(list, spent, news)); paint(); },
+    stop() {
+      clearInterval(tell);
+      for (const row of document.querySelectorAll('[data-wh-hot]')) { row.removeAttribute('data-wh-hot'); row.removeAttribute('data-wh-tell'); }
+      clearTimeout(asking); ask?.(false); crew.stop(); chats.stop(); delete globalThis.whAgents; },
+  };
+})`;
+
   // The script runs in a world of its own, out of reach of the page's code.
   function script(c, glass, bar, title, empty, panel, cups, glassy = '0', meter = 0, slides = 0, groups = 0) {
     const state = pages.get(c);
@@ -4654,13 +6020,14 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     // put. A new page has none yet, and gets them all.
     const parts = [
       [under, glass], [bars, bar], [scene, title], [flip, empty], [ends, empty], [edge, panel],
-      [cup, cups], [veil, glassy], [usage, meter], [slide, slides], [projects, groups],
+      [cup, cups], [veil, glassy], [usage, meter], [slide, slides], [projects, groups], [agents, meter],
     ];
     const was = state.args || [], now = parts.map(([, arg]) => String(arg));
     state.args = now;
     const code = parts.filter((_, i) => was[i] !== now[i]).map(([body, arg]) => `try { ${body}(${arg}); } catch {}`).join('\n');
     if (code) c.executeJavaScriptInIsolatedWorld(1907, [{ code }]).catch(() => {});
     if (groups && was[10] !== now[10]) follow(c, state);
+    if (meter && was[11] !== now[11]) crewing(c, state);
   }
 
   // Claude draws a chat that is replying and one with only agents left the same. The data
@@ -4695,6 +6062,362 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
   } catch {}
   return found;
 })()`;
+  // The agents of the chat on screen, from the data Claude has already loaded in its
+  // page. Read-only: it looks through what the page's parts were given and calls nothing.
+  const crewed = `(async (way, full) => {
+  const found = new Map(), seen = new Map();
+  let parts = 0, best = 0, path = null, size = 0;
+  try {
+    const own = (o, k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined;
+    const text = v => typeof v === 'string' ? v : '', when = v => typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) || 0 : 0;
+    const agent = v => typeof own(v, 'taskId') === 'string' && typeof own(v, 'status') === 'string';
+    const task = (v, here) => {
+      if (!/agent|teammate|workflow/.test(text(own(v, 'taskType')))) return;
+      const id = own(v, 'taskId'), model = own(v, 'agentModel'), usage = own(v, 'usage'), status = own(v, 'status'), ended = when(own(v, 'completedAt'));
+      const tokens = own(usage, 'totalTokens') ?? own(usage, 'total_tokens');
+      const one = { id, name: (text(own(v, 'description')) || text(own(v, 'name')) || 'Agent').slice(0, 80), status, model: text(model) || text(own(model, 'model')),
+        tokens: typeof tokens === 'number' ? tokens : 0, started: when(own(v, 'startedAt')), ended, here };
+      const was = found.get(id);
+      if (!was || here && !was.here || here === was.here && (one.tokens > was.tokens || one.ended > was.ended)) found.set(id, one);
+    };
+    const take = (v, depth, here) => {
+      if (!v || typeof v !== 'object' || (seen.get(v) ?? 9) <= depth) return;
+      seen.set(v, depth);
+      if (agent(v)) return task(v, here);
+      if (Array.isArray(v) || v instanceof Map) {
+        const all = Array.isArray(v) ? v : v.size <= 5000 ? [...Map.prototype.values.call(v)] : [];
+        const pick = x => agent(x) ? x : agent(own(x, 'task')) ? own(x, 'task') : null;
+        if (all.length && [all[0], all[all.length >> 1], all[all.length - 1]].some(pick)) {
+          size = Math.max(size, all.length);
+          for (const x of all.slice(-5000)) { const y = pick(x); if (y) task(y, here); }
+        } else if (all.length <= 12 && depth < 3) for (const x of all) take(x, depth + 1, here);
+      } else if (depth < 3 && !(v instanceof Node) && Object.getPrototypeOf(v) === Object.prototype && !own(v, '$$typeof')) {
+        const keys = Object.keys(v);
+        if (keys.length <= 120) for (const k of keys) take(own(v, k), depth + 1, here);
+      }
+    };
+    const panes = [...document.querySelectorAll('main.dframe-content .dframe-pane')], pane = panes.find(n => n.hasAttribute('data-focused')) || panes[0];
+    const name = pane && Object.keys(pane).find(k => k.startsWith('__reactFiber$'));
+    // An element can hold a stale copy of its part, so come down to it from the page's root,
+    // which always knows the current one.
+    const line = [];
+    for (let at = name && own(pane, name); at && line.length < 1000; at = own(at, 'return')) line.push(at);
+    let at = own(own(line.pop(), 'stateNode'), 'current');
+    while (at && line.length) {
+      const want = line.pop();
+      let kid = own(at, 'child');
+      while (kid && kid !== want && own(kid, 'alternate') !== want) kid = own(kid, 'sibling');
+      at = kid;
+    }
+    const look = at => {
+      const type = own(at, 'type');
+      if (typeof type === 'string') return;
+      take(own(at, 'memoizedProps'), 0, true);
+      const cache = own(own(own(at, 'updateQueue'), 'memoCache'), 'data');
+      if (Array.isArray(cache)) for (const slots of cache) if (Array.isArray(slots)) for (const x of slots) take(x, 1, true);
+      if (typeof type === 'function' || own(at, 'tag') === 15 || own(at, 'tag') === 11) {
+        let hook = own(at, 'memoizedState');
+        for (let i = 0; i < 80 && hook && typeof hook === 'object' && 'next' in hook; i++, hook = own(hook, 'next')) take(own(hook, 'memoizedState'), 1, true);
+      }
+    };
+    // The way from the pane to the part with the list: which child to take at each step.
+    let there = at;
+    for (const n of way || []) { there = own(there, 'child'); for (let i = 0; i < n && there; i++) there = own(there, 'sibling'); parts++; }
+    if (way && there) { look(there); if (size) path = way; }
+    if (!path && full && at) {
+      found.clear(); seen.clear();
+      // The whole chat, a few milliseconds at a time so nothing stutters.
+      const todo = [[own(at, 'child'), null, 0]];
+      let slice = performance.now();
+      while (todo.length) {
+        if (performance.now() - slice > 4) { await new Promise(r => setTimeout(r)); slice = performance.now(); }
+        if (++parts > 80000) break;
+        const [part, up, n] = todo.pop();
+        if (!part) continue;
+        const next = own(part, 'sibling'), child = own(part, 'child');
+        if (next) todo.push([next, up, n + 1]);
+        if (child) todo.push([child, [up, n], 0]);
+        size = 0;
+        look(part);
+        // Many parts hold a piece of the list. The longest is the whole of it.
+        if (size > best) { best = size; path = []; for (let step = [up, n]; step; step = step[0]) path.unshift(step[1]); }
+      }
+    }
+  } catch {}
+  return [[...found.values()], path];
+})`;
+  // Which chats Claude is replying in, from the summary it keeps of each one for its sidebar.
+  // Rows on screen come first, then the lists the sidebar's parts were given, which also hold
+  // the chats that aren't drawn. Read-only, like the rest.
+  const chatted = `(() => {
+  const found = new Map(), works = new Map();
+  let left = 60000;
+  try {
+    const own = (o, k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined;
+    const add = v => {
+      const id = own(own(v, 'ref'), 'id'), says = own(v, 'isResponding'), title = own(v, 'title');
+      if (typeof id !== 'string' || typeof says !== 'boolean') return false;
+      if (!found.has(id)) found.set(id, [id.slice(0, 80), typeof title === 'string' && title ? title.slice(0, 80) : 'Untitled chat', says, own(v, 'hasError') === true]);
+      return true;
+    };
+    const take = (v, depth) => {
+      if (!v || typeof v !== 'object' || --left < 0 || add(v) || depth > 3) return;
+      if (Array.isArray(v)) { for (const x of v.slice(0, 3000)) { if (x && typeof x === 'object') take(x, depth + 1); } }
+      else if (!(v instanceof Node) && Object.getPrototypeOf(v) === Object.prototype && !own(v, '$$typeof')) { const keys = Object.keys(v); if (keys.length <= 60) for (const k of keys) take(own(v, k), depth + 1); }
+    };
+    const rows = [...document.querySelectorAll('.dframe-sidebar li.sb-row')], ups = [];
+    for (const row of rows) {
+      const name = Object.keys(row).find(k => k.startsWith('__reactFiber$'));
+      const line = [];
+      for (let at = name && own(row, name); at && line.length < 200; at = own(at, 'return')) line.push(at);
+      for (const at of line.slice(0, 40)) {
+        const props = own(at, 'memoizedProps');
+        if (!props || typeof props !== 'object') continue;
+        const data = own(props, 'sessionData'), id = own(data, 'id'), work = own(data, 'hasBackgroundWork');
+        if (typeof id === 'string' && typeof work === 'boolean') works.set(id.slice(0, 80), work);
+        for (const k of Object.keys(props)) add(own(props, k));
+      }
+      if (!ups.length) ups.push(...line);
+    }
+    for (const at of ups) { const props = own(at, 'memoizedProps'); if (props && typeof props === 'object') for (const k of Object.keys(props)) if (k !== 'children') take(own(props, k), 1); }
+    return [[...found.values()], [...works]];
+  } catch { return null; }
+})()`;
+  // Which chat is open and in front, to notice when that changes.
+  const whereabouts = `[location.pathname, document.querySelector('.dframe-pane[data-focused]')?.getAttribute('data-pos'), document.querySelector('.dframe-sidebar li.sb-row[data-selected]:not([data-selected="open"])')?.closest('[data-row-key]')?.getAttribute('data-row-key')].join(' ').slice(0, 300)`;
+  const plain = id => { const m = /(opus|sonnet|haiku|fable)-(\d+)-(\d{1,2})(?!\d)/i.exec(id); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + ' ' + m[2] + '.' + m[3] : /^[a-z]{3,10}$/i.test(id) ? id[0].toUpperCase() + id.slice(1) : ''; };
+  // For a click on an agent in the list, it opens Claude's Background tasks at that agent.
+  // Only for a click on Stop in the list, twice: presses Claude's own stop button in its
+  // Background tasks, on the row that carries this agent's id. Claude still decides, and asks
+  // where it would. If the row isn't there, Claude's own function opens the list at it.
+  const halt = `(async (id, only) => {
+  const own = (o, k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined;
+  const press = () => {
+    const rows = document.querySelectorAll('[data-task-id="' + CSS.escape(id) + '"]');
+    if (rows.length !== 1) return rows.length ? 'opened' : '';
+    // A row can hold the rows of agents it started, so only a button of its own counts.
+    const buttons = [...rows[0].querySelectorAll('[data-task-line] button:not([data-task-opener])')].filter(b => b.closest('[data-task-id]') === rows[0]);
+    if (buttons.length !== 1 || buttons[0].disabled || buttons[0].getAttribute('aria-busy') === 'true') return 'opened';
+    buttons[0].click();
+    return 'pressed';
+  };
+  try {
+    // To show the agent, not to stop it: nothing is pressed.
+    const now = only ? '' : press();
+    if (now) return now;
+    const panes = [...document.querySelectorAll('main.dframe-content .dframe-pane')], pane = panes.find(n => n.hasAttribute('data-focused')) || panes[0];
+    const name = pane && Object.keys(pane).find(k => k.startsWith('__reactFiber$'));
+    const opens = v => {
+      if (typeof own(v, 'openTasksPaneAtTask') === 'function') return own(v, 'openTasksPaneAtTask');
+      if (typeof own(v, 'getState') !== 'function' || typeof own(v, 'subscribe') !== 'function') return null;
+      const f = own(own(v, 'getState')(), 'openTasksPaneAtTask');
+      return typeof f === 'function' ? f : null;
+    };
+    const look = at => {
+      const props = own(at, 'memoizedProps');
+      let f = opens(own(props, 'value')) || opens(own(props, 'store'));
+      for (let hook = own(at, 'memoizedState'), i = 0; !f && i < 80 && hook && typeof hook === 'object' && 'next' in hook; i++, hook = own(hook, 'next')) f = opens(own(hook, 'memoizedState'));
+      return f;
+    };
+    let open = null, parts = 0;
+    for (let at = name && own(pane, name); at && !open; at = own(at, 'return')) open = look(at);
+    const todo = open || !name ? [] : [own(own(pane, name), 'child')];
+    while (todo.length && !open && ++parts < 40000) {
+      const at = todo.pop();
+      if (!at) continue;
+      todo.push(own(at, 'sibling'), own(at, 'child'));
+      if (typeof own(at, 'type') !== 'string') open = look(at);
+    }
+    if (!open) return 'missing';
+    open(id);
+    if (only) return 'opened';
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      if (document.querySelector('[data-task-id="' + CSS.escape(id) + '"] [data-task-line]')) { await new Promise(r => setTimeout(r, 150)); return press() || 'opened'; }
+    }
+    return 'opened';
+  } catch { return 'missing'; }
+})`;
+  // Only for a click on Stop beside a chat, twice: what Claude's own Stop does for a chat on
+  // this PC, through the same function of its page. It names that one chat and nothing else.
+  const rest = `(async id => {
+  const chats = globalThis['claude.web']?.LocalSessions;
+  if (typeof chats?.interrupt !== 'function') return 'missing';
+  return Promise.race([chats.interrupt(id).then(() => 'pressed', () => 'missing'), new Promise(done => setTimeout(done, 8000, 'pressed'))]);
+})`;
+  // The same for an agent of a chat that isn't open: it names that chat and that agent.
+  const recall = `(async (chat, id) => {
+  const chats = globalThis['claude.web']?.LocalSessions;
+  if (typeof chats?.stopTask !== 'function') return 'missing';
+  return Promise.race([chats.stopTask(chat, id).then(() => 'pressed', () => 'missing'), new Promise(done => setTimeout(done, 8000, 'missing'))]);
+})`;
+  // Agents of every chat, open or not, from the updates Claude sends its own page as they work.
+  // It listens only: of each update it looks at the kind, and keeps an agent's chat, name,
+  // tokens and how it ended. Nothing is kept of anything else. It stops by itself when nobody
+  // has asked for news in a while.
+  const hear = `(on => {
+  let ear = globalThis.whHeard;
+  if (!on) { ear?.stop(); return null; }
+  if (!ear) {
+    const chats = globalThis['claude.web']?.LocalSessions;
+    if (typeof chats?.onOnEvent !== 'function') return null;
+    const news = new Map(), kinds = new Map(), spent = new Map(), lines = new Map();
+    const price = ${PRICE}, links = new Map(), crews = new Set(), due = {};
+    const count = n => typeof n === 'number' && n > 0 ? n : 0;
+    function about(id, chat) {
+      if (!news.has(id)) { if (news.size >= 200) return null; news.set(id, { id: id.slice(0, 80), chat, name: '', model: '', tokens: 0, tools: 0, cost: 0, ran: 0, begun: false, end: '' }); }
+      return news.get(id);
+    }
+    const off = chats.onOnEvent(event => {
+      const m = event?.type === 'message' ? event.message : null;
+      // When a limit resets. Claude says so as it answers.
+      const limit = m?.type === 'rate_limit_event' ? m.rate_limit_info : null, kind = { five_hour: 'five', seven_day: 'week' }[limit?.rateLimitType];
+      if (kind && typeof limit.resetsAt === 'number') due[kind] = limit.resetsAt < 1e11 ? limit.resetsAt * 1000 : limit.resetsAt;
+      // Only how much a message used. It comes in parts that each repeat the count so far.
+      const u = m?.type === 'assistant' ? m.message?.usage : null;
+      if (u && typeof m.message.id === 'string') {
+        const cost = price(String(m.message.model)), chat = String(event.sessionId).slice(0, 80), id = m.message.id;
+        const now = (count(u.input_tokens) * cost[0] + count(u.output_tokens) * cost[1] + count(u.cache_read_input_tokens) * cost[2] + (count(u.cache_creation_input_tokens) * 1.25 + count(u.cache_creation?.ephemeral_1h_input_tokens) * .75) * cost[0]) / 1e6;
+        const more = now - (lines.get(id) || 0);
+        if (lines.size > 500) lines.clear();
+        if (more <= 0) return;
+        lines.set(id, now);
+        // An agent's own message counts toward that agent. If which one isn't known, its count
+        // of tokens will tell instead.
+        const by = m.parent_tool_use_id, task = by && links.get(by);
+        if (task) { const one = about(task, chat); if (one) { one.cost += more; one.model = String(m.message.model).slice(0, 60); } return; }
+        if (by && crews.has(chat)) return;
+        if (spent.has(chat) || spent.size < 200) spent.set(chat, (spent.get(chat) || 0) + more);
+        return;
+      }
+      if (m?.type !== 'system' || typeof m.task_id !== 'string' || m.resent === true) return;
+      if (Date.now() - ear.asked > 600000) { ear.stop(); return; }
+      const what = m.subtype, id = m.task_id;
+      if (what !== 'task_started' && what !== 'task_progress' && what !== 'task_notification') return;
+      if (what === 'task_started') { if (kinds.size > 500) kinds.clear(); kinds.set(id, /agent|teammate|workflow/.test(m.task_type)); }
+      else if (!kinds.has(id) && typeof m.subagent_type === 'string') kinds.set(id, true);
+      // Commands and the like aren't agents.
+      if (!kinds.get(id)) return;
+      const home = String(event.sessionId).slice(0, 80), one = about(id, home);
+      if (!one) return;
+      if (crews.size > 500) crews.clear();
+      crews.add(home);
+      if (typeof m.tool_use_id === 'string') { if (links.size > 1000) links.clear(); links.set(m.tool_use_id, id); }
+      if (m.usage?.tool_uses > one.tools) one.tools = m.usage.tool_uses;
+      const tokens = m.usage?.total_tokens, ran = m.usage?.duration_ms;
+      if (what !== 'task_notification' && typeof m.description === 'string' && !one.name) one.name = m.description.slice(0, 80);
+      if (typeof tokens === 'number') one.tokens = Math.max(one.tokens, tokens);
+      if (typeof ran === 'number') one.ran = ran;
+      if (what === 'task_started') { one.begun = true; one.end = ''; }
+      if (what === 'task_notification') one.end = String(m.status).slice(0, 20);
+    });
+    ear = globalThis.whHeard = { asked: 0, news, spent, due, stop() { try { off?.(); } catch {} if (globalThis.whHeard === ear) delete globalThis.whHeard; } };
+  }
+  ear.asked = Date.now();
+  const all = [...ear.news.values()];
+  ear.news.clear();
+  const spent = [...ear.spent];
+  ear.spent.clear();
+  return { all, spent, due: { ...ear.due } };
+})`;
+  // What the chips have learned about the plan's limits: a few numbers, kept on this PC.
+  const notebook = () => process.getBuiltinModule('path').join(electron.app.getPath('userData'), 'claude-rethought-usage.json');
+  // Both limits, as the app itself last noted them. Read at most once a minute, and only the
+  // time and the two shares are kept.
+  let noted = 0, bar = null;
+  async function noticed() {
+    if (Date.now() - noted < 60000) return bar;
+    noted = Date.now();
+    try {
+      const all = JSON.parse(await process.getBuiltinModule('fs').promises.readFile(process.getBuiltinModule('path').join(electron.app.getPath('userData'), 'plan-usage-history.json'), 'utf8')).samples;
+      const it = all[all.length - 1], share = v => typeof v === 'number' && v >= 0 && v <= 100 ? v : null;
+      bar = typeof it.t === 'number' && share(it.u?.sd) !== null ? { t: it.t, five: it.u.fh === undefined ? 0 : share(it.u.fh), week: it.u.sd } : null;
+    } catch { bar = null; }
+    return bar;
+  }
+  async function crewing(c, state) {
+    const disk = process.getBuiltinModule('fs').promises;
+    const turn = state.crews = (state.crews || 0) + 1;
+    const gone = () => closed || c.isDestroyed() || pages.get(c) !== state || state.crews !== turn;
+    const tell = code => c.executeJavaScriptInIsolatedWorld(1907, [{ code }]);
+    try {
+      // One left by an earlier start of the mod may be of another make.
+      await c.executeJavaScript(hear + '(false)').catch(() => {});
+      let old = null;
+      try { old = JSON.parse(await disk.readFile(notebook(), 'utf8')); } catch {}
+      if (old && typeof old === 'object') await tell(`globalThis.whAgents?.known(${JSON.stringify(old)})`);
+      while (!gone()) {
+        const next = await tell('globalThis.whAgents?.due()');
+        if (!next || gone()) return;
+        if (next !== true) {
+          if (typeof next.show === 'string') {
+            if (!/^[\w:.-]{1,80}$/.test(next.show)) continue;
+            const how = await c.executeJavaScript(halt + '(' + JSON.stringify(next.show) + ', true)').catch(() => 'missing');
+            if (how === 'missing' && !gone()) await tell('globalThis.whAgents?.lost()');
+            continue;
+          }
+          const chat = typeof next.chat === 'string', id = chat ? next.chat : next.stop;
+          if (state.args?.[11] !== '2' || typeof id !== 'string' || !(chat ? /^local_[\w-]{1,74}$/ : /^[\w:.-]{1,80}$/).test(id)) continue;
+          const far = !chat && next.from !== undefined;
+          if (far && !/^local_[\w-]{1,74}$/.test(next.from)) continue;
+          const how = await c.executeJavaScript(far ? recall + '(' + JSON.stringify(next.from) + ', ' + JSON.stringify(id) + ')' : (chat ? rest : halt) + '(' + JSON.stringify(id) + ')').catch(() => 'missing');
+          if (gone()) return;
+          await tell(`globalThis.whAgents?.halted(${JSON.stringify(id)}, ${JSON.stringify(String(how))}, ${chat})`);
+          continue;
+        }
+        const chats = await c.executeJavaScript(chatted).catch(() => null);
+        if (gone()) return;
+        if (Array.isArray(chats) && Array.isArray(chats[0])) {
+          const list = chats[0].filter(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string' && typeof x[2] === 'boolean').sort((a, b) => b[2] - a[2]).slice(0, 300);
+          await tell(`globalThis.whAgents?.talk(${JSON.stringify(list)}, ${JSON.stringify(state.spent || [])}, ${JSON.stringify({ ...state.due, bar: await noticed() })})`);
+          state.spent = [];
+          const learnt = await tell('globalThis.whAgents?.learnt()');
+          if (learnt && typeof learnt === 'object') await disk.writeFile(notebook(), JSON.stringify({ v: 3, five: learnt.five, week: learnt.week, ran: learnt.ran, paces: learnt.paces })).catch(() => {});
+          // Chats where nothing runs: no reply under way, and no work in the background.
+          const replying = new Set(list.filter(x => x[2]).map(x => x[0]));
+          const works = (Array.isArray(chats[1]) ? chats[1] : []).filter(x => Array.isArray(x) && typeof x[0] === 'string').slice(0, 300);
+          state.loud = works.filter(x => x[1] === true).map(x => x[0]);
+          state.quiet = works.filter(x => x[1] === false && !replying.has(x[0])).map(x => x[0]);
+          if (gone()) return;
+        }
+        const told = await c.executeJavaScript(hear + '(true)').catch(() => null), heard = told?.all;
+        if (gone()) return;
+        state.spent = (Array.isArray(told?.spent) ? told.spent : []).filter(x => Array.isArray(x) && /^local_[\w-]{1,74}$/.test(x[0]) && x[1] > 0 && isFinite(x[1]));
+        state.due = Object.fromEntries(['five', 'week'].map(kind => [kind, told?.due?.[kind]]).filter(([, at]) => typeof at === 'number' && isFinite(at)));
+        const kept = state.kept || [];
+        state.kept = [];
+        state.heard = kept.concat((Array.isArray(heard) ? heard : []).filter(one => one && /^[\w:.-]{1,80}$/.test(one.id) && /^local_[\w-]{1,74}$/.test(one.chat)));
+        // Looks where the list was. Searches the chat only when it isn't there: at most every
+        // 10 seconds, and once a minute in case a fuller list has turned up. When another chat
+        // opens or the list moves, it searches at each look for a while, as a chat takes a
+        // moment to load.
+        const now = Date.now(), place = await c.executeJavaScript(whereabouts).catch(() => state.place);
+        if (gone()) return;
+        const moved = place !== state.place;
+        if (moved) { state.place = place; state.way = null; state.sought = 0; state.eager = now + 12000; }
+        const full = now - (state.sought || 0) > (state.way ? 60000 : now < (state.eager || 0) ? 1500 : 10000);
+        if (full) { state.sought = now; state.way = null; }
+        const got = await c.executeJavaScript(crewed + '(' + JSON.stringify(state.way || null) + ', ' + full + ')').catch(() => null);
+        if (gone()) return;
+        if (!Array.isArray(got) || !Array.isArray(got[0])) continue;
+        const lost = state.way && !got[1];
+        state.way = Array.isArray(got[1]) && got[1].length < 2000 && got[1].every(Number.isInteger) ? got[1] : null;
+        // Not to lose what was just heard, it goes with the next look.
+        if (lost) { state.kept = [...(state.kept || []), ...state.heard]; state.sought = 0; state.eager = Date.now() + 12000; continue; }
+        // While the chat loads or is rearranged, an empty search doesn't make its agents gone.
+        const sure = !!state.way || full && now >= (state.eager || 0);
+        // Only this chat's, when the page tells them apart.
+        const all = got[0].filter(one => one && typeof one === 'object'), mine = all.some(one => one.here) ? all.filter(one => one.here) : all;
+        const states = { running: 'working', pending: 'working', completed: 'finished', failed: 'failed', stopped: 'stopped', killed: 'stopped' };
+        const list = mine.map(one => ({ id: String(one.id).slice(0, 80), name: String(one.name), model: plain(String(one.model)), state: states[one.status] || 'finished', tokens: +one.tokens || 0, started: +one.started || Date.now(), ended: +one.ended || 0 }))
+          .filter(one => one.state === 'working' || Date.now() - one.ended < 3600000);
+        const spot = String(state.place || '').split(' '), chat = /local_[\w-]+$/.exec(spot[2] || '')?.[0] || spot[2] || spot[0];
+        await tell(`globalThis.whAgents?.told(${JSON.stringify(list)}, ${JSON.stringify(chat)}, ${sure}, ${JSON.stringify(state.quiet || [])}, ${JSON.stringify(state.loud || [])}, ${JSON.stringify(state.heard)})`);
+      }
+    } catch {} finally {
+      if (state.crews === turn && !c.isDestroyed()) c.executeJavaScript(hear + '(false)').catch(() => {});
+    }
+  }
   async function follow(c, state) {
     const turn = state.follows = (state.follows || 0) + 1;
     const gone = () => closed || c.isDestroyed() || pages.get(c) !== state || state.follows !== turn;
@@ -4873,14 +6596,14 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     swap(c, css(now));
     frames(c, framed(now));
     script(c,
-      now.see ? now.menus && !now.solidMenus ? 2 : 1 : 0,
+      now.see && now.menus && !now.solidMenus ? 2 : 1,
       now.bars,
       now.title && now.logo && now.mascot ? now.speed : 0,
       now.empty ? 1 : 0,
       now.panel ? 1 : 0,
       1,
       now.see ? `[${now.dialog ? now.dialogOpacity : 100},${now.box}]` : '[100,100]',
-      now.empty && now.usage ? 1 : 0,
+      now.empty && now.usage ? (now.stops ? 2 : 1) : 0,
       now.title && now.slide ? now.speed : 0,
       now.groups ? 1 : 0);
     own(c);
@@ -4990,7 +6713,7 @@ html[data-dframe] .dframe-sidebar .dframe-nav-scroll {
     const [mark, ...pairs] = line.split('/');
     const given = new Map(pairs.map(pair => pair.split('=')));
     const numbers = ['sidebar', 'chat', 'page', 'codeOpacity', 'menuOpacity', 'dialogOpacity', 'box', 'dialog', 'radius', 'speed', 'text'];
-    const switches = ['see', 'panel', 'fine', 'sans', 'serif', 'menus', 'side', 'popup', 'empty', 'bare', 'compact', 'shimmer', 'usage', 'groups'];
+    const switches = ['see', 'panel', 'fine', 'sans', 'serif', 'menus', 'side', 'popup', 'empty', 'bare', 'compact', 'shimmer', 'usage', 'stops', 'groups'];
     const words = ['material', 'tone', 'logo', 'titleColor', 'switching', 'cursor', 'scrollbars'];
     const good = numbers.every(name => /^\d{1,3}$/.test(given.get(name))) &&
       switches.every(name => /^[01]$/.test(given.get(name))) &&
@@ -5089,7 +6812,7 @@ std::string ReadSettings() {
            Switch("side", L"SidebarSerif") + Switch("popup", L"PopupSerif") +
            Switch("empty", L"EmptyTitleBar") + Switch("bare", L"Borderless") +
            Switch("compact", L"CompactMode") + Switch("shimmer", L"Shimmer") +
-           Switch("usage", L"PlanUsage") + Switch("groups", L"ProjectSidebar") + "\n";
+           Switch("usage", L"PlanUsage") + Switch("stops", L"StopAgents") + Switch("groups", L"ProjectSidebar") + "\n";
 }
 
 bool RunInContext(void* isolate, Handle context, std::string_view text) {

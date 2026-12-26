@@ -55,7 +55,9 @@ The mod uses the fonts that come with the Claude app. For serif replies, choose 
 - **Empty title bar** clears the top of the window, leaving the sidebar's buttons, a compact Chat and Code switch, and the window controls.
 - **Raised chat panel** sets the chat in its own panel with a rounded corner.
 - **Refined sidebar** and **Refined menus** adjust type, spacing and colors.
-- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Click it for Claude's usage card. It needs the empty title bar.
+- **Plan usage in the title bar** shows the usage from the sidebar's plan wheel and when it resets, read from what Claude already shows. A dot beside it turns from green to yellow to red as you use more. Point at it for Claude's usage card. It needs the empty title bar.
+- **Active chats and agents in the title bar** come with the plan usage. Two counts show how many chats and agents are at work. Point at one for a list, and click a row to go there. The count warms from yellow to red when the current pace would use up a limit before it resets. That is an estimate. To make it, the mod keeps a few numbers about past use in a file on this PC, and nothing else.
+- **Stop buttons for agents and chats**, off by default, let you stop them from those lists. They ask once more first, and nothing is stopped unless you press them.
 - **Project sidebar** gives each project in Code a color and a bigger heading, and marks its chats, on the left in bold when one needs you or has finished, and on the right while Claude or only its agents are working. The open chat's highlight is softer, in Chat too.
 - **Compact mode** tightens rows and gaps in the sidebar, menus and the floating session panel.
 - **Thinking shimmer** (off at first) brings back the light that sweeps across status text while Claude works.
@@ -90,7 +92,7 @@ Works well with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). Leave 
 
 Needs Windows 11 22H2 or later and the x64 Microsoft Store version of Claude.
 
-The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. With **Transparency** on, their card is a little see-through over a heavy blur, so what's behind never shows as words. A Claude update can break some of the styling until the mod catches up.
+The mod changes how the app looks while it runs. It doesn't change the app's files. Permission requests keep their wording and buttons. Their card stays solid, even with **Transparency** on. A Claude update can break some of the styling until the mod catches up.
 
 ## How it works
 
